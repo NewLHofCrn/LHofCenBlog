@@ -4,10 +4,10 @@ import { glob } from 'astro/loaders';
 import { defaultLocale } from './i18n/locales.mjs';
 import * as site from './config/collections';
 
-// Astro Rocket: any of the theme's four languages, not only the enabled one,
+// Astro Rocket: any of the theme's languages, not only the enabled one,
 // so content in another language's folder doesn't break the build when
 // aurora.config.mjs → language changes. Each language shows its own folder.
-const locale = z.enum(['en', 'es', 'fr', 'nl']).default(defaultLocale);
+const locale = z.enum(['en', 'es', 'fr', 'nl', 'zh']).default(defaultLocale);
 
 // src/config/collections.ts holds the site's own collections and blog fields.
 // It can export siteCollections (extra collections) and blogFields (extra fields

@@ -1,0 +1,270 @@
+import { createServer } from 'node:http';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  mkdirSync,
+  renameSync,
+  writeFileSync,
+  unlinkSync,
+} from 'node:fs';
+import { dirname, resolve, join } from 'node:path';
+import sharp from 'sharp';
+import YAML from 'yaml';
+
+const site = resolve(import.meta.dirname, '../..');
+const split =
+  existsSync(resolve(site, '../.tools/integration/src/config/editor.json')) &&
+  existsSync(resolve(site, '../content/src/lib/tags.ts'));
+const content = split ? resolve(site, '../content') : site;
+const preview = split ? resolve(site, '../.tools/integration') : site;
+const { summarizeTags } = await import(
+  new URL('file:///' + content.replaceAll('\\', '/').replace(/^\//, '') + '/src/lib/tags.ts')
+);
+const host = '127.0.0.1:4590';
+const config = 'src/config/editor.json';
+const types = ['blog', 'projects'];
+const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
+const version = (text) => (text === null ? '' : createHash('sha256').update(text).digest('hex'));
+function check(condition, message = '请检查填写的内容') {
+  if (!condition) throw Error(message);
+}
+function choice(value, options) {
+  check(options.includes(value), '选项无效');
+  return value;
+}
+function str(value, max, required = false) {
+  check(
+    typeof value === 'string' && value.trim().length <= max && (!required || value.trim()),
+    '请填写必填项，并检查文字长度'
+  );
+  return value.trim();
+}
+function url(value) {
+  const u = new URL(value);
+  check(
+    ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password,
+    '请输入有效的 HTTP 或 HTTPS 链接'
+  );
+  return u.href;
+}
+function settings(d) {
+  const data = {};
+  for (const [key, max] of Object.entries({
+    name: 10,
+    author: 32,
+    description: 200,
+    role: 36,
+    lead: 160,
+    badge: 18,
+    primary: 10,
+    secondary: 10,
+  })) {
+    data[key] = str(d[key], max, ['description', 'badge', 'primary', 'secondary'].includes(key));
+  }
+  data.links = [...new Set(d.links.map(url))];
+  data.color = choice(d.color, ['violet', 'blue']);
+  data.mode = choice(d.mode, ['dark', 'light', 'system']);
+  for (const key of ['motion', 'readingProgress', 'backToTop'])
+    data[key] = choice(d[key], [true, false]);
+  for (const key of ['postCount', 'projectCount']) data[key] = choice(d[key], [0, 1, 2, 3]);
+  return data;
+}
+function replace(file, data) {
+  if (data === null) {
+    if (existsSync(file)) unlinkSync(file);
+    return;
+  }
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  writeFileSync(tmp, data, { flag: 'wx' });
+  renameSync(tmp, file);
+}
+function save(root, path, rev, data) {
+  const file = join(root, path),
+    mirror = join(preview, path);
+  const old = read(file);
+  check(version(old) === rev, '内容已变化或短名已存在，请刷新后再试');
+  check(file === mirror || read(mirror) === old, '预览副本与工作树不同，已停止以免覆盖改动');
+  replace(file, data);
+  if (file !== mirror) {
+    try {
+      replace(mirror, data);
+    } catch (error) {
+      replace(file, old);
+      throw error;
+    }
+  }
+}
+function parse(raw) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  check(match, 'Markdown 文件缺少头部信息');
+  const doc = YAML.parseDocument(match[1]);
+  check(!doc.errors.length, 'Markdown 头部格式有误');
+  return { doc, body: raw.slice(match[0].length).replace(/^\r?\n/, '') };
+}
+function list(type) {
+  const dir = join(content, 'src/content', type, 'zh');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((file) => {
+      const raw = read(join(dir, file));
+      const { doc, body } = parse(raw);
+      return { type, slug: file.slice(0, -3), rev: version(raw), body, data: doc.toJS() };
+    })
+    .sort((a, b) =>
+      type === 'blog'
+        ? String(b.data.publishedAt).localeCompare(String(a.data.publishedAt))
+        : (a.data.order || 0) - (b.data.order || 0)
+    );
+}
+function state() {
+  const raw = read(join(site, config));
+  return {
+    settings: JSON.parse(raw),
+    rev: version(raw),
+    blog: list('blog'),
+    projects: list('projects'),
+  };
+}
+async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
+  choice(type, types);
+  check(
+    /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug) &&
+      slug.length <= 72 &&
+      !/^(?:index|page|tag|con|aux|nul|prn|com\d|lpt\d)$/.test(slug),
+    '短名需以小写字母开头，可使用数字和单个连字符，且不能使用保留名'
+  );
+  const path = 'src/content/' + type + '/zh/' + slug + '.md';
+  const raw = read(join(content, path));
+  check(
+    !existsSync(join(content, path + 'x')) && version(raw) === rev,
+    '短名已被使用或文件已变化，请刷新后再试'
+  );
+  const doc = raw === null ? new YAML.Document({}) : parse(raw).doc;
+  const post = type === 'blog';
+  const fields = {
+    title: str(d.title, 100, true),
+    description: str(d.description, 200, true),
+    locale: 'zh',
+    draft: choice(d.draft, [true, false]),
+    featured: choice(d.featured, [true, false]),
+    tags: [...new Set(d.tags.map((t) => str(t, 40, true).normalize('NFC')))],
+  };
+  check(!slug.startsWith('demo-') || fields.draft, '示例保留为草稿，请另建真实内容');
+  summarizeTags([
+    ...list(type)
+      .filter((e) => e.slug !== slug)
+      .map((e) => e.data.tags || []),
+    fields.tags,
+  ]);
+  if (post) {
+    check(
+      /^\d{4}-\d\d-\d\d$/.test(d.publishedAt) &&
+        new Date(d.publishedAt).toISOString().startsWith(d.publishedAt),
+      '日期无效'
+    );
+    fields.publishedAt = d.publishedAt;
+    fields.author = str(d.author, 64, true);
+    fields.category = choice(d.category, ['product', 'engineering', 'writing']);
+    fields.cover = str(d.cover, 30) || undefined;
+  } else {
+    fields.category = choice(d.category, ['website', 'product', 'open-source']);
+    fields.tone = choice(d.tone, ['violet', 'emerald', 'magenta']);
+    check(
+      Number.isInteger(d.year) && d.year >= 1900 && d.year <= 2100 && Number.isSafeInteger(d.order),
+      '请检查年份和排序'
+    );
+    fields.year = d.year;
+    fields.order = d.order;
+    for (const k of ['url', 'repo']) fields[k] = d[k] ? url(d[k]) : undefined;
+  }
+  check(
+    typeof body === 'string' && body.trim() && body.length <= 500000,
+    '请输入正文，最多 50 万字'
+  );
+  const image = post ? 'image' : 'cover',
+    alt = image + 'Alt';
+  if (removeImage) {
+    doc.delete(image);
+    doc.delete(alt);
+  }
+  if (upload || doc.has(image)) fields[alt] = str(d[alt], 180, true);
+  if (upload) {
+    const src = Buffer.from(upload, 'base64');
+    check(src.length <= 5 * 1024 * 1024, '图片不能超过 5 MB');
+    const pipeline = sharp(src, { limitInputPixels: 30000000 });
+    check(
+      ['jpeg', 'webp', 'png'].includes((await pipeline.metadata()).format),
+      '支持 JPG、PNG 和 WebP'
+    );
+    const bytes = await pipeline
+      .rotate()
+      .resize({ width: 2000, withoutEnlargement: true })
+      .webp({ quality: 86 })
+      .toBuffer();
+    const file = 'assets/' + type + '/' + randomUUID() + '.webp';
+    for (const root of new Set([content, preview])) replace(join(root, 'src', file), bytes);
+    fields[image] = '../../../' + file;
+  }
+  for (const [key, v] of Object.entries(fields)) {
+    if (v === undefined) doc.delete(key);
+    else doc.set(key, v);
+  }
+  save(
+    content,
+    path,
+    rev,
+    '---\n' + doc.toString({ lineWidth: 0 }) + '---\n\n' + body.trimEnd() + '\n'
+  );
+}
+const pages = {
+  '/': ['index.html', 'text/html'],
+  '/style.css': ['style.css', 'text/css'],
+  '/app.js': ['app.js', 'text/javascript'],
+};
+createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; frame-src http://127.0.0.1:4587; frame-ancestors 'none'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
+  );
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  try {
+    check(
+      req.headers.host === host && (!req.headers.origin || req.headers.origin === 'http://' + host),
+      '仅允许本机后台访问'
+    );
+    if (req.method === 'GET' && Object.hasOwn(pages, req.url)) {
+      const [file, mime] = pages[req.url];
+      res.setHeader('Content-Type', mime + '; charset=utf-8');
+      return res.end(readFileSync(join(import.meta.dirname, file)));
+    }
+    if (req.method === 'POST') {
+      check(
+        req.headers.origin === 'http://' + host &&
+          req.headers['content-type'] === 'application/json',
+        '请求来源不正确'
+      );
+      let size = 0;
+      const chunks = [];
+      for await (const chunk of req) {
+        size += chunk.length;
+        check(size <= 9 * 1024 * 1024, '文件过大');
+        chunks.push(chunk);
+      }
+      const input = JSON.parse(Buffer.concat(chunks).toString());
+      if (req.url === '/settings')
+        save(site, config, input.rev, JSON.stringify(settings(input.data), null, 2) + '\n');
+      else if (req.url === '/entry') await entry(input);
+      else throw Error('未知请求');
+    } else check(req.method === 'GET' && req.url === '/state');
+    res.end(JSON.stringify(state()));
+  } catch (error) {
+    res.statusCode = 400;
+    res.end(JSON.stringify({ error: error.message }));
+  }
+}).listen(4590, '127.0.0.1', () => console.log('http://' + host));

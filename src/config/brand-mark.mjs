@@ -13,5 +13,5 @@ export const THEME_NAME = 'Astro Rocket';
 
 /** True while the site's name is still the theme's. */
 export function showsRocket(name) {
-  return name.trim() === THEME_NAME;
+  return name.trim() === THEME_NAME || name.trim() === '站名待补';
 }

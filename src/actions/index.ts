@@ -1,3 +1,5 @@
+import { aurora } from '@/config/aurora.config.mjs';
+import { routes } from '@/config/nav.config';
 import { ActionError, defineAction } from 'astro:actions';
 import { CONTACT_FORM_ENDPOINT, NEWSLETTER_API_KEY, NEWSLETTER_ENDPOINT, RESEND_API_KEY } from 'astro:env/server';
 import siteConfig from '@/config/site.config';
@@ -36,6 +38,7 @@ export const server = {
     accept: 'form',
     input: contactSchema,
     handler: async ({ honeypot, ...data }, context) => {
+      if (!('contact' in routes)) throw new ActionError({ code: 'NOT_FOUND' });
       brake(context);
       // Bots fill hidden fields. Report success so they don't retry, but drop it.
       if (honeypot) return { success: true };
@@ -64,6 +67,7 @@ export const server = {
     accept: 'form',
     input: newsletterSchema,
     handler: async ({ email, website }, context) => {
+      if (!aurora.newsletter) throw new ActionError({ code: 'NOT_FOUND' });
       brake(context);
       if (website) return { success: true, confirm: false };
 

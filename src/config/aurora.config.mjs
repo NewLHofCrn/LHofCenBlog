@@ -1,3 +1,5 @@
+import editor from './editor.json' with { type: 'json' };
+
 /**
  * Astro Rocket: the theme's own switches.
  *
@@ -7,11 +9,11 @@
  * Settings that turn whole parts of the site on or off. Your name, email and
  * links are in site.config.ts; the menu is in nav.config.ts.
  */
-/** @type {{ language: 'en' | 'es' | 'fr' | 'nl', color: 'violet' | 'blue', projects: boolean, docs: boolean, showcase: boolean, motion: boolean, newsletter: boolean, readingProgress: boolean, backToTop: boolean, comments: { enabled: boolean, provider: 'giscus' | 'artalk', giscus: { repo: string, repoId: string, category: string, categoryId: string, mapping?: 'pathname' | 'url' | 'title' | 'og:title', strict?: boolean, reactionsEnabled?: boolean, inputPosition?: 'top' | 'bottom', theme?: string, lang?: string }, artalk: { server: string, site: string, jsUrl?: string, cssUrl?: string, darkMode?: boolean | 'auto', locale?: string } }, announcement: { show: boolean, mobile: boolean, closable?: boolean, id: string, items: { href: string, key: string, icon?: string, textIcon?: string, titleIcon?: string }[] } }} */
+/** @type {{ language: 'en' | 'es' | 'fr' | 'nl' | 'zh', color: 'violet' | 'blue', projects: boolean, docs: boolean, showcase: boolean, motion: boolean, newsletter: boolean, readingProgress: boolean, backToTop: boolean, comments: { enabled: boolean, provider: 'giscus' | 'artalk', giscus: { repo: string, repoId: string, category: string, categoryId: string, mapping?: 'pathname' | 'url' | 'title' | 'og:title', strict?: boolean, reactionsEnabled?: boolean, inputPosition?: 'top' | 'bottom', theme?: string, lang?: string }, artalk: { server: string, site: string, jsUrl?: string, cssUrl?: string, darkMode?: boolean | 'auto', locale?: string } }, announcement: { show: boolean, mobile: boolean, closable?: boolean, id: string, items: { href: string, key: string, icon?: string, textIcon?: string, titleIcon?: string }[] } }} */
 export const aurora = {
   /**
-   * The site's language: 'en', 'es', 'fr' or 'nl'. It sets the menus, the
-   * pages, the forms, dates and <html lang>, from
+   * The site's language: 'en', 'es', 'fr', 'nl' or 'zh'. It sets the menus,
+   * the pages, the forms, dates and <html lang>, from
    * src/i18n/translations/<language>.ts. Posts and projects are read from the
    * folder for the language: src/content/blog/<language>/ and
    * src/content/projects/<language>/. The demo's content is in English only.
@@ -19,7 +21,7 @@ export const aurora = {
    * One language per site. For several at once, list them in
    * src/i18n/locales.mjs instead (Velocity's multilingual routing).
    */
-  language: 'en',
+  language: 'zh',
 
   /**
    * The site's colour: 'violet' (Astro Aurora's, the default) or 'blue'
@@ -27,7 +29,7 @@ export const aurora = {
    * links, the hero, the cards' edges and the drawn covers of posts and
    * projects. The scales are in src/styles/theme.css.
    */
-  color: 'violet',
+  color: editor.color === 'blue' ? 'blue' : 'violet',
 
   /**
    * The portfolio: a /projects overview and a page per project, from the
@@ -42,7 +44,7 @@ export const aurora = {
    * footer and in the announcement bar leads there, not the header's menu.
    * false builds no docs pages and removes those links.
    */
-  docs: true,
+  docs: false,
 
   /**
    * The components page: /components, every design-system component live,
@@ -50,7 +52,7 @@ export const aurora = {
    * theme's demo: false builds no page in production, and `pnpm dev` still
    * shows it while you build.
    */
-  showcase: true,
+  showcase: false,
 
   /**
    * The animations (fx/Motion.astro, Rocket 2.7's system): the hero's parts
@@ -59,14 +61,14 @@ export const aurora = {
    * what's below the first screen waits. Visitors who ask for reduced motion
    * see no movement. false turns them off.
    */
-  motion: true,
+  motion: editor.motion,
 
   /**
    * A thin bar in the site's colour along the bottom edge of the header that fills
    * as a reader goes through a blog post or a docs page (site/ReadingProgress.astro). It
    * stands still under reduced motion. false removes it.
    */
-  readingProgress: true,
+  readingProgress: editor.readingProgress,
 
   /**
    * A round button in the bottom-right corner, with a ring around it that
@@ -74,14 +76,14 @@ export const aurora = {
    * top (site/BackToTop.astro). It shows once the page has scrolled 400px.
    * false removes it.
    */
-  backToTop: true,
+  backToTop: editor.backToTop,
 
   /**
    * The newsletter sign-up under each blog post. Double opt-in
    * through Resend (RESEND_API_KEY): an address is added only after its owner
    * clicks the link in the confirmation email. false removes it.
    */
-  newsletter: true,
+  newsletter: false,
 
   /**
    * Comments under each blog post (site/Comments.astro), from Giscus or Artalk.
@@ -144,7 +146,7 @@ export const aurora = {
   announcement: {
     // Astro Rocket's demo: says this is a theme and links to it on GitHub.
     // Set show to false on your own site.
-    show: true,
+    show: false,
     mobile: true,
     // No close button: the demo always opens with the bar, and nothing is
     // kept in the browser.

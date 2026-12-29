@@ -542,6 +542,7 @@ const es: SiteStrings = {
     shareOn: 'Compartir en {network}',
   },
   blogPage: {
+    rss: 'RSS',
     readMore: 'Leer el artículo',
     description:
       'El blog de Astro Rocket: guías prácticas para instalar, configurar y construir con el tema.',
