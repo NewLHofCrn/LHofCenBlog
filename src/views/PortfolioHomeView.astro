@@ -1,36 +1,21 @@
 ---
 /**
- * Rocket's homepage. Rendered by src/pages/index.astro and
- * src/pages/[lang]/index.astro.
- *
- * Astro Rocket 2.7's homepage, in 2.7's order and layout: the hero with the
- * stack strip at its foot, then the sections, each a <Section> taking turns
- * on the two page backgrounds, with a <SectionHead> and tiles or cards:
- * services (three tiles), working together (four tiles and a button), the
- * projects (three cards in a row), the quotes (two cards), about (the text beside four
- * facts), the latest posts (three cards), and the closing band.
- *
- * All copy is in src/i18n/translations/<locale>.ts under `portfolio`.
+ * 首页：首屏个人介绍，随后是最多三项精选项目和最多三篇最新文章；
+ * 没有内容的区块不渲染。沿用主题的首屏、区块与卡片。
+ * 渲染于 src/pages/index.astro 与 src/pages/[lang]/index.astro。
+ * 文案在 src/i18n/translations/<locale>.ts 的 `portfolio` 下。
  */
 import LandingLayout from '@/layouts/LandingLayout.astro';
 import Button from '@/components/ui/form/Button/Button.astro';
 import RocketHero from '@/components/site/RocketHero.astro';
-import Icon from '@/components/ui/primitives/Icon/Icon.astro';
-import CountUp from '@/components/fx/CountUp.astro';
-import Ticker from '@/components/fx/Ticker.astro';
-import { Image } from 'astro:assets';
-import ClosingCta from '@/components/fx/ClosingCta.astro';
 import Section from '@/components/site/Section.astro';
 import SectionHead from '@/components/site/SectionHead.astro';
-import ProofTile from '@/components/site/ProofTile.astro';
 import RocketProjectCard from '@/components/site/RocketProjectCard.astro';
 import RocketPostCard from '@/components/site/RocketPostCard.astro';
-import Badge from '@/components/ui/data-display/Badge/Badge.astro';
-import Card from '@/components/ui/data-display/Card/Card.astro';
-import en from '@/i18n/translations/en';
 import siteConfig from '@/config/site.config';
+import editor from '@/config/editor.json';
 import { aurora } from '@/config/aurora.config.mjs';
-import { localizePath, localizeRoute, useTranslations, type Locale } from '@/i18n';
+import { localizeRoute, useTranslations, type Locale } from '@/i18n';
 import { getProjects } from '@/lib/projects';
 import { getPosts } from '@/lib/blog';
 
@@ -41,64 +26,13 @@ interface Props {
 const { locale } = Astro.props;
 const t = useTranslations(locale);
 
-const projects = aurora.projects ? await getProjects(locale) : [];
-const posts = (await getPosts(locale)).slice(0, 3);
-
-
-// The stack strip: each tool with its logo.
-const tickerIcons = {
-  p1: 'brand-astro',
-  p2: 'brand-tailwind',
-  p3: 'brand-typescript',
-  p4: 'brand-react',
-  p5: 'brand-github',
-  p6: 'brand-vercel',
-  p7: 'brand-claude',
-  p8: 'brand-cloudflare',
-} as const;
-const ticker = (Object.keys(tickerIcons) as (keyof typeof tickerIcons)[]).map((k) => ({
-  label: t(`portfolio.ticker.${k}`),
-  icon: tickerIcons[k],
-}));
-// The Services page, where the service cards and the button lead.
-const servicesHref = localizePath('/services/', locale);
-const serviceAnchors = ['design', 'development', 'performance', 'maintenance'];
-
-// Lists: the number of items in the English copy; other languages have the same.
-const item = (group: 'services' | 'workWithMe', i: number) => ({
-  icon: en.portfolio[group].items[i].icon,
-  title: t(`portfolio.${group}.items.${i}.title` as never),
-  body: t(`portfolio.${group}.items.${i}.body` as never),
-});
-const services = en.portfolio.services.items.map((_, i) => item('services', i));
-const workCards = en.portfolio.workWithMe.items.map((_, i) => item('workWithMe', i));
-const quotes = en.portfolio.quotes.items.map((_, i) => ({
-  quote: t(`portfolio.quotes.items.${i}.quote` as never),
-  name: t(`portfolio.quotes.items.${i}.name` as never),
-  role: t(`portfolio.quotes.items.${i}.role` as never),
-  // The stars aren't words, so they come from the English copy, as the icons do.
-  stars: Math.max(0, Math.min(5, en.portfolio.quotes.items[i].stars ?? 5)),
-}));
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2);
-
-// The hero's heading is the site's name (site.config.ts), on a block of the
-// brand's 600 after a rocket, and the role under it.
-
-
-// The zebra, as in 2.7: sections take turns on the two page backgrounds,
-// starting with Services on the secondary one, also when projects are off.
-const quotesOnSecondary = projects.length === 0;
-const tone = (secondary: boolean) => (secondary ? 'secondary' : 'default') as 'secondary' | 'default';
-const zebra = { quotes: tone(quotesOnSecondary), about: tone(!quotesOnSecondary), posts: tone(quotesOnSecondary) };
+// 只展示标记为精选的项目，按 getProjects 的排序取前三项。
+const allProjects = aurora.projects ? await getProjects(locale) : [];
+const projects = allProjects.filter((project) => project.data.featured).slice(0, editor.projectCount);
+const posts = (await getPosts(locale)).slice(0, editor.postCount);
 ---
 
 <LandingLayout title={t('meta.portfolio.title')} description={t('meta.portfolio.description')}>
-  {/* ---------- Hero ---------- */}
   <RocketHero
     badge={t('portfolio.hero.badge')}
     pulse
@@ -121,52 +55,21 @@ const zebra = { quotes: tone(quotesOnSecondary), about: tone(!quotesOnSecondary)
         size="lg"
         class="rk-hero-secondary"
         variant="secondary"
-        href={localizeRoute('contact', locale)}
-        leadingIcon="mail"
+        href={localizeRoute('blog', locale)}
+        leadingIcon="pen-line"
         trailingIcon="arrow-right"
       >
         {t('portfolio.hero.secondary')}
       </Button>
     </div>
-    <div class="hm-hero-tools">
-      <Ticker items={ticker} fit />
-    </div>
   </RocketHero>
 
-  {/* ---------- Services: three tiles to the Services page ---------- */}
-  <Section tone="secondary" aria-labelledby="rk-services">
-    <SectionHead id="rk-services" icon="sparkles" badge={t('portfolio.services.eyebrow')} title={t('portfolio.services.title')} lead={t('portfolio.services.lead')} />
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      {services.map((s, i) => (
-        <ProofTile href={serviceAnchors[i] ? `${servicesHref}#${serviceAnchors[i]}` : servicesHref} icon={s.icon} title={s.title} data-reveal data-reveal-delay={i || undefined}>
-          {s.body}
-        </ProofTile>
-      ))}
-    </div>
-  </Section>
-
-  {/* ---------- Work with me: four tiles and the button ---------- */}
-  <Section aria-labelledby="rk-work-with-me">
-    <SectionHead id="rk-work-with-me" icon="handshake" badge={t('portfolio.workWithMe.eyebrow')} title={t('portfolio.workWithMe.title')} lead={t('portfolio.workWithMe.lead')} />
-    <div class="rk-glass-stage grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      {workCards.map((c, i) => (
-        <ProofTile glass icon={c.icon} title={c.title} data-reveal data-reveal-delay={i || undefined}>
-          {c.body}
-        </ProofTile>
-      ))}
-    </div>
-    <div class="mt-4 flex justify-center" data-reveal>
-      <Button size="lg" href={servicesHref} trailingIcon="arrow-right">{t('portfolio.workWithMe.cta')}</Button>
-    </div>
-  </Section>
-
-  {/* ---------- Projects: the first four, two per row ---------- */}
   {projects.length > 0 && (
     <Section id="work" tone="secondary" aria-labelledby="rk-projects">
       <SectionHead id="rk-projects" icon="layers" badge={t('portfolio.work.eyebrow')} title={t('portfolio.work.title')} />
-      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
-        {projects.slice(0, 3).map((p) => (
-          <li><RocketProjectCard project={p} /></li>
+      <ul class:list={['grid gap-6 sm:grid-cols-2 lg:grid-cols-3', projects.length < 3 && 'short-list']} role="list">
+        {projects.map((project) => (
+          <li><RocketProjectCard project={project} /></li>
         ))}
       </ul>
       <div class="mt-4 text-center">
@@ -175,62 +78,10 @@ const zebra = { quotes: tone(quotesOnSecondary), about: tone(!quotesOnSecondary)
     </Section>
   )}
 
-  {/* ---------- Testimonials: two cards ---------- */}
-  <Section tone={zebra.quotes} aria-labelledby="rk-quotes">
-    <SectionHead id="rk-quotes" icon="quote" badge={t('portfolio.quotes.eyebrow')} title={t('portfolio.quotes.title')} />
-    <div class="grid gap-6 md:grid-cols-2">
-      {quotes.map((q, i) => (
-        <Card variant="elevated" padding="lg" class="rk-glass h-full" data-spot data-reveal data-reveal-delay={i || undefined}>
-          <figure class="flex h-full flex-col gap-4">
-            <span class="flex gap-1 text-brand-600 dark:text-brand-400" role="img" aria-label={t('portfolio.quotes.stars').replace('{n}', String(q.stars))}>
-              {Array.from({ length: q.stars }, () => <Icon name="star" size="sm" class="fill-current" />)}
-            </span>
-            <blockquote class="flex-1 leading-relaxed text-foreground-muted">{q.quote}</blockquote>
-            <figcaption class="flex items-center gap-3 border-t border-border pt-4">
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-sm font-medium text-brand-600 dark:text-brand-300" aria-hidden="true">{initials(q.name)}</span>
-              <span>
-                <span class="block text-sm font-medium text-foreground">{q.name}</span>
-                <span class="block text-xs text-foreground-muted">{q.role}</span>
-              </span>
-            </figcaption>
-          </figure>
-        </Card>
-      ))}
-    </div>
-  </Section>
-
-  {/* ---------- About: the text beside four facts ---------- */}
-  <Section tone={zebra.about} aria-labelledby="rk-about" inner="grid gap-10 lg:grid-cols-2 lg:gap-12">
-    <div class="flex flex-col justify-center" data-reveal>
-      <div class="mb-6 flex flex-col items-start gap-6">
-        <Badge variant="brand" pill><Icon name="user" size="sm" />{t('portfolio.about.eyebrow')}</Badge>
-        <h2 id="rk-about" class="font-display text-3xl font-bold text-foreground md:text-4xl">
-          {t('portfolio.about.title')}<br />
-          <span class="text-brand-600 dark:text-brand-400">{t('portfolio.about.titleHighlight')}</span>
-        </h2>
-      </div>
-      <p class="mb-4 text-lg leading-relaxed text-foreground-muted">{t('portfolio.about.body')}</p>
-      <p class="mb-8 text-lg leading-relaxed text-foreground-muted">{t('portfolio.about.body2')}</p>
-      <Button variant="outline" href={localizeRoute('about', locale)} trailingIcon="arrow-right" class="self-start">{t('portfolio.about.more')}</Button>
-    </div>
-    <Card variant="elevated" padding="lg" class="rk-glass flex h-full flex-col" data-spot data-reveal data-reveal-delay="1">
-      <p class="mb-5 text-center text-sm font-medium text-brand-600 dark:text-brand-400">{t('portfolio.about.statsIntro')}</p>
-      <div class="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
-        <ProofTile size="sm" titleTag="p" title={t('portfolio.about.yearsLabel')}>
-          <strong class="font-display text-4xl font-medium text-foreground"><CountUp value={t('portfolio.about.years')} /></strong>
-        </ProofTile>
-        <ProofTile size="sm" icon="rocket" titleTag="p" title={t('portfolio.about.astro')} />
-        <ProofTile size="sm" icon="globe" titleTag="p" title={t('portfolio.about.worldwide')} />
-        <ProofTile size="sm" icon="map-pin" titleTag="p" title={t('portfolio.about.basedIn')} />
-      </div>
-    </Card>
-  </Section>
-
-  {/* ---------- Blog: the latest three posts ---------- */}
   {posts.length > 0 && (
-    <Section tone={zebra.posts} aria-labelledby="rk-posts">
+    <Section tone={projects.length > 0 ? 'default' : 'secondary'} aria-labelledby="rk-posts">
       <SectionHead id="rk-posts" icon="book" badge={t('portfolio.posts.eyebrow')} title={t('portfolio.posts.title')} />
-      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+      <ul class:list={['grid gap-6 sm:grid-cols-2 lg:grid-cols-3', posts.length < 3 && 'short-list']} role="list">
         {posts.map((post) => (
           <li><RocketPostCard post={post} /></li>
         ))}
@@ -240,72 +91,46 @@ const zebra = { quotes: tone(quotesOnSecondary), about: tone(!quotesOnSecondary)
       </div>
     </Section>
   )}
-
-  <ClosingCta />
 </LandingLayout>
 
 <style>
-  /* The hero's two buttons: round, each with an icon for where it leads
-     (layers for the projects, or a person for About; a letter for contact)
-     and an arrow. A pair: both as wide as the wider one side by side; on a phone
-     held upright the second under the first, both as wide as the screen. */
+  .short-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .short-list li {
+    width: 100%;
+  }
+  @media (min-width: 640px) {
+    .short-list li { width: calc(50% - 0.75rem); }
+  }
+  @media (min-width: 1024px) {
+    .short-list li { width: calc((100% - 3rem) / 3); }
+  }
+  /* 首屏两个按钮：桌面并排，手机竖屏上下排列并占满宽度。 */
   .rk-hero-actions {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
-  /* On a phone held upright the pair stacks and fills the width of the
-     screen, inside the hero's margins, as Astro Aurora's buttons do. */
   @media (max-width: 639px) {
     .rk-hero-actions {
       grid-template-columns: 1fr;
       width: 100%;
     }
-    :global(.rk-hero__actions:has(.rk-hero-actions)) {
-      align-self: stretch;
-      width: 100%;
+    :global(.rk-hero--full .rk-hero__inner) {
+      justify-self: stretch;
+      min-width: 0;
     }
   }
-  /* From 1024px the homepage's hero takes the other pages' top padding
-     (.rk-hero--page in RocketHero): its pill sits at the same height as
-     theirs on every window. */
+  /* 首屏从 1024px 起与其他页面保持相同顶距；底部留出与首屏内容相称的空间。 */
   @media (min-width: 1024px) {
     :global(main .rk-hero.rk-hero--full) {
       padding-top: clamp(72px, calc(50vh - 329px - var(--announce-h) / 2), 120px);
     }
   }
-  /* The tools at the foot of the hero, 64px under the buttons, as one row
-     running across (Ticker with `fit`), in the ticker's own proportions, as
-     on About; only their words are a softer grey, so the hero stays calm. */
-  .hm-hero-tools {
-    margin-top: var(--space-16);
-    padding-bottom: clamp(48px, 6vw, 80px);
-    width: min(64rem, 100%);
-    min-width: 0;
-    margin-inline: auto;
-    text-align: center;
-    /* The running row is wider than the screen: it mustn't widen the hero. */
-    contain: inline-size;
-  }
-  .hm-hero-tools :global(.fx-ticker .fx-ticker__list li) {
-    color: var(--rk-grey-muted);
-  }
-  /* On an upright tablet the hero is only as tall as its content, with
-     96px under the tools, so it doesn't end tight under the row. */
-  @media (min-width: 768px) and (orientation: portrait) {
-    .hm-hero-tools {
-      padding-bottom: 96px;
-    }
-  }
-  /* On a phone held upright the tools sit 48px under the buttons, and the
-     hero's padding (56px) follows them. */
-  @media (max-width: 767px) and (orientation: portrait) {
-    .hm-hero-tools {
-      margin-top: 48px;
-      padding-bottom: 0;
-    }
-    :global(.rk-hero.rk-hero--full:has(.hm-hero-tools)) {
-      padding-bottom: 56px;
-    }
+  :global(main .rk-hero.rk-hero--full) {
+    padding-bottom: clamp(72px, 10vw, 120px);
   }
 </style>

@@ -18,8 +18,8 @@ import { aurora } from '../config/aurora.config.mjs';
  * these two lines with a list such as ['en', 'nl'] and a default.
  */
 
-/** @type {'en' | 'es' | 'fr' | 'nl'} */
+/** @type {'en' | 'es' | 'fr' | 'nl' | 'zh'} */
 export const defaultLocale = aurora.language;
 
-/** @type {readonly ('en' | 'es' | 'fr' | 'nl')[]} */
+/** @type {readonly ('en' | 'es' | 'fr' | 'nl' | 'zh')[]} */
 export const locales = /** @type {const} */ ([aurora.language]);

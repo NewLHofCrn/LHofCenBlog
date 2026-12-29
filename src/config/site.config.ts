@@ -1,6 +1,7 @@
 import { SITE_URL, GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION } from 'astro:env/server';
 import { aurora } from './aurora.config.mjs';
 import { colorHex } from './colors.mjs';
+import editor from './editor.json';
 
 export interface SiteConfig {
   name: string;
@@ -70,20 +71,22 @@ export interface SiteConfig {
   };
 }
 
+const displayName = editor.name || '[[placeholder: 站名]]'.replace(/^\[\[placeholder: (.+)\]\]$/, '$1待补');
+
 const siteConfig: SiteConfig = {
-  name: 'Astro Rocket',
-  description: 'A free, lightning-fast, production-ready Astro 7 theme for web designers and developers.',
+  name: displayName,
+  description: editor.description,
   url: SITE_URL || 'https://astrorocket.dev',
   // The demo opens in dark mode; visitors can still switch with the toggle
-  defaultTheme: 'dark',
+  defaultTheme: editor.mode === 'light' || editor.mode === 'system' ? editor.mode : 'dark',
   // The demo's author is the theme's maker, who wrote its posts; put your own name here
-  author: 'Hans Martens',
+  author: editor.author || '[[placeholder: 作者昵称]]',
   // Shown on the contact and privacy pages, and where contact messages go.
   // The demo's is a placeholder; use your own
-  email: 'hello@example.com',
+  email: '',
   // Your profiles (GitHub, LinkedIn, …): used for schema.org sameAs and the
   // contact page. The demo links to the sites themselves, with no profile
-  socialLinks: ['https://github.com/', 'https://www.linkedin.com/'],
+  socialLinks: editor.links,
   // Twitter metadata - update with your actual handles or remove
   // twitter: {
   //   site: '@yourhandle',
@@ -101,7 +104,7 @@ const siteConfig: SiteConfig = {
   // name in them) and your own icon in public/favicon.svg.
   branding: {
     logo: {
-      alt: 'Astro Rocket',
+      alt: displayName,
       letter: true,
     },
     favicon: {

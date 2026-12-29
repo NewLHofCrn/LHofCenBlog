@@ -44,10 +44,7 @@ export const GET: APIRoute = async () => {
     ...(posts.length
       ? [`## ${t('nav.blog')}`, '', ...posts.map((p) => `- [${p.data.title}](${url(getPostUrl(p))}): ${p.data.description}`), '']
       : []),
-    `## ${t('nav.contact')}`,
-    '',
-    `- [${t('nav.contact')}](${url(localizeRoute('contact', defaultLocale))})`,
-    `- ${siteConfig.email}`,
+    `- [RSS](${base}/rss.xml)`,
     ...siteConfig.socialLinks.map((link) => `- ${link}`),
     '',
   ];

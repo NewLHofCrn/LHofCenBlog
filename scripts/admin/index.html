@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>博客工作室 · 本地管理</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#6c40e5" />
+          <path d="M8 23 17 7l4 7-6 10zM18 25l5-9 6 11-8-3-3 5z" fill="white" /></svg
+        >博客工作室
+      </div>
+      <nav aria-label="管理栏目">
+        <button data-tab="profile">个人资料</button><button data-tab="design">首页设计</button
+        ><button data-tab="blog">文章</button><button data-tab="projects">项目</button>
+      </nav>
+      <a id="open" href="http://127.0.0.1:4587/" target="_blank" rel="noopener">打开网站 ↗</a>
+    </header>
+    <main>
+      <section class="editor">
+        <form id="form">
+          <div id="fields">正在读取本地内容…</div>
+          <div id="actions">
+            <span id="status" role="status"></span
+            ><button class="primary" id="save">保存并预览</button>
+          </div>
+        </form>
+      </section>
+      <section class="preview" aria-label="网站预览">
+        <div class="tools">
+          <strong><i></i>网站预览</strong>
+          <div class="switch">
+            <button data-width="1280" aria-label="桌面预览">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="13" rx="2" />
+                <path d="M12 17v4m-5 0h10" /></svg
+              >桌面</button
+            ><button data-width="390" aria-label="手机预览">
+              <svg viewBox="0 0 24 24">
+                <rect x="6" y="2" width="12" height="20" rx="2" />
+                <path d="M11 18h2" /></svg
+              >手机
+            </button>
+          </div>
+          <button id="refresh" aria-label="刷新网站预览" title="刷新网站预览">
+            <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7" /></svg>
+          </button>
+        </div>
+        <div id="stage">
+          <div id="screen"><iframe title="本地博客" src="http://127.0.0.1:4587/"></iframe></div>
+        </div>
+        <div class="note">本机预览包含草稿 · 保存只更新本地文件</div>
+      </section>
+    </main>
+  </body>
+</html>

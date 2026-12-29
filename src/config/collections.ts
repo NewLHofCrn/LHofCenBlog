@@ -64,7 +64,7 @@ const projects = defineCollection({
       /** Lower comes first. */
       order: z.number().default(0),
       draft: z.boolean().default(false),
-      locale: z.enum(['en', 'es', 'fr', 'nl']).default(defaultLocale),
+      locale: z.enum(['en', 'es', 'fr', 'nl', 'zh']).default(defaultLocale),
     }),
 });
 

@@ -127,8 +127,22 @@ const actions = [
       backdrop-filter: blur(16px) saturate(1.4);
     }
   }
-  .fd-header > div > nav {
-    margin-inline: 2.5rem auto;
+  @media (min-width: 64rem) {
+    .fd-header > div:has(> nav) {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      column-gap: 1rem;
+    }
+    .fd-header > div > nav {
+      margin-inline: 0;
+      gap: 0.75rem;
+    }
+    .fd-header > div > :first-child {
+      justify-self: start;
+    }
+    .fd-header > div > nav + div {
+      justify-self: end;
+    }
   }
   /* Grid: the header sits inside the ruled column, its line drawn from edge
      to edge of the column only. */

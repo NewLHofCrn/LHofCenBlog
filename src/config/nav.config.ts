@@ -37,11 +37,8 @@ export const routes = {
   home: { path: '' },
   // The portfolio, when aurora.config.mjs → projects is on.
   ...(aurora.projects ? { projects: { path: 'projects' } } : {}),
-  // Astro Rocket: the Services page (views/ServicesView.astro).
-  services: { path: 'services', slugs: slugs({ es: 'servicios', nl: 'diensten' }) },
   blog: { path: 'blog' },
   about: { path: 'about', slugs: slugs({ es: 'sobre-mi', fr: 'a-propos', nl: 'over-mij' }) },
-  contact: { path: 'contact', slugs: slugs({ es: 'contacto' }) },
   // What the site does with personal data (views/PrivacyView.astro).
   privacy: { path: 'privacy', slugs: slugs({ es: 'privacidad', fr: 'confidentialite', nl: 'privacy' }) },
   search: { path: 'search', slugs: slugs({ es: 'buscar', fr: 'recherche' }) },
@@ -69,10 +66,8 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   ...(aurora.projects ? [{ label: 'nav.projects', route: 'projects' as const, order: 1.5, icon: 'layers' }] : []),
-  { label: 'nav.services', route: 'services', order: 1.2, icon: 'briefcase' },
   { label: 'nav.blog', route: 'blog', order: 2, icon: 'pen-line' },
   { label: 'nav.about', route: 'about', order: 3, icon: 'user' },
-  { label: 'nav.contact', route: 'contact', order: 4, icon: 'mail' },
 ];
 
 export interface HeaderAction {
@@ -96,7 +91,6 @@ export const headerConfig: {
   // Seven menu items, the icons and the button fit from 1024px; narrower
   // screens get the phone menu.
   breakpoint: 'lg',
-  cta: { label: 'nav.getInTouch', href: '/contact' },
   actions: [
     {
       icon: 'github',

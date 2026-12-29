@@ -33,7 +33,7 @@ const t = useTranslations(locale);
 const k = 'closingContact';
 const primary = own.primary ?? {
   label: t(`${k}.primary`),
-  href: localizeRoute('contact', locale),
+  href: localizeRoute('about', locale),
 };
 const secondary = own.secondary === false ? undefined : own.secondary ?? {
   label: t(aurora.projects ? `${k}.secondary` : `${k}.blog`),

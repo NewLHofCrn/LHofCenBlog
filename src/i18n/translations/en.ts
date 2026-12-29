@@ -529,6 +529,7 @@ const en = {
     shareOn: 'Share on {network}',
   },
   blogPage: {
+    rss: 'RSS',
     readMore: 'Read the post',
     description: 'The Astro Rocket blog: practical guides to setting up, configuring, and building with the theme.',
     heroBadge: 'All posts',

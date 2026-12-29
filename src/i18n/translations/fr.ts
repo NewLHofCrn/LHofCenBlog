@@ -545,6 +545,7 @@ const fr: SiteStrings = {
     shareOn: 'Partager sur {network}',
   },
   blogPage: {
+    rss: 'RSS',
     readMore: 'Lire l\'article',
     description:
       "Le blog d'Astro Rocket : des guides pratiques pour installer, configurer et construire avec le thème.",

@@ -1,0 +1,18 @@
+{
+  "name": "LHofCen",
+  "author": "LHofCen",
+  "description": "个人技术博客，记录项目实践与技术文章。",
+  "role": "软件开发者",
+  "lead": "不时分享技术，学习日志，音乐，与乱七八糟的东西",
+  "badge": "个人技术博客",
+  "primary": "查看精选项目",
+  "secondary": "阅读文章",
+  "links": [],
+  "color": "blue",
+  "mode": "system",
+  "motion": true,
+  "readingProgress": true,
+  "backToTop": true,
+  "postCount": 3,
+  "projectCount": 3
+}
