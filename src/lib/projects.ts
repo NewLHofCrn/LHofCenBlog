@@ -6,6 +6,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { aurora } from '@/config/aurora.config.mjs';
 import { defaultLocale, isValidLocale, type Locale } from '@/i18n/config';
 import { localizeRoute } from '@/i18n/paths';
+import { getTagUrlSegment, summarizeTags, tagToSlug, type TagSummary } from '@/lib/tags';
 
 export type Project = CollectionEntry<'projects'>;
 
@@ -33,30 +34,21 @@ export function getProjectsPageUrl(n: number, locale: Locale | string = defaultL
   return n <= 1 ? base : `${base}/page/${n}`;
 }
 
-/** A tag as it appears in the address: 'Tailwind CSS' → 'tailwind-css'. */
+/**
+ * A tag as it appears in the address: 'Tailwind CSS' → 'tailwind-css',
+ * '缓存' → '缓存'. The slug is decoded and NFC-normalized; URLs encode it once.
+ */
 export function getTagSlug(tag: string): string {
-  return tag
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  return tagToSlug(tag);
 }
 
 export function getTagUrl(tag: string, locale: Locale | string = defaultLocale): string {
-  return `${localizeRoute('projects', locale)}/tag/${getTagSlug(tag)}`;
+  return `${localizeRoute('projects', locale)}/tag/${getTagUrlSegment(tag)}`;
 }
 
 /** The tags of these projects, most used first, each with its count. */
-export function getProjectTags(projects: Project[]): { name: string; slug: string; count: number }[] {
-  const tags = new Map<string, { name: string; slug: string; count: number }>();
-  for (const project of projects) {
-    for (const name of project.data.tags) {
-      const slug = getTagSlug(name);
-      const tag = tags.get(slug) ?? { name, slug, count: 0 };
-      tag.count += 1;
-      tags.set(slug, tag);
-    }
-  }
-  return [...tags.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+export function getProjectTags(projects: Project[]): TagSummary[] {
+  return summarizeTags(projects.map((project) => project.data.tags));
 }
 
 /** The projects in one language, featured first, then by `order`. Empty when projects are off. */

@@ -9,8 +9,8 @@
  * gallery (ProjectCarousel: the project's `gallery`, or its hero or cover
  * picture; without any, the drawn cover, ProjectCover) and the facts; the
  * write-up with its table of contents beside it (above it on a phone), back
- * to the projects, more projects, and the closing band. Copy is under
- * `projectsPage` in the translations.
+ * to the projects, and more projects. Copy is under `projectsPage` in the
+ * translations.
  */
 import type { ImageMetadata } from 'astro';
 import { render } from 'astro:content';
@@ -21,7 +21,6 @@ import ProjectCover from '@/components/fx/ProjectCover.astro';
 import ProjectCarousel from '@/components/site/ProjectCarousel.astro';
 import type { GallerySlide } from '@/lib/gallery';
 import PostToc from '@/components/fx/PostToc.astro';
-import ClosingCta from '@/components/fx/ClosingCta.astro';
 import Section from '@/components/site/Section.astro';
 import SectionHead from '@/components/site/SectionHead.astro';
 import Breadcrumbs from '@/components/seo/Breadcrumbs.astro';
@@ -167,14 +166,6 @@ const breadcrumbs = [
       </Section>
     )
   }
-
-  <ClosingCta
-    eyebrow={k('cta.badge')}
-    title={k('closing.heading')}
-    lead={k('closing.lead')}
-    primary={{ label: k('cta.primary'), href: localizeRoute('contact', locale) }}
-    secondary={{ label: k('allProjects'), href: projectsHref }}
-  />
 </LandingLayout>
 
 <style>

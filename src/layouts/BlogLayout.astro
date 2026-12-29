@@ -10,7 +10,6 @@ import LightField from '@/components/fx/LightField.astro';
 import Spotlight from '@/components/fx/Spotlight.astro';
 import ProjectCover from '@/components/fx/ProjectCover.astro';
 import PostToc from '@/components/fx/PostToc.astro';
-import ClosingCta from '@/components/fx/ClosingCta.astro';
 import ReadingProgress from '@/components/site/ReadingProgress.astro';
 import Motion from '@/components/fx/Motion.astro';
 import Comments from '@/components/site/Comments.astro';
@@ -20,7 +19,7 @@ import { iconFor, toneFor, type PostCategory } from '@/lib/post-tone';
 import ShareBar from '@/components/blog/ShareBar.astro';
 import RelatedPosts from '@/components/blog/RelatedPosts.astro';
 import NewsletterSignup from '@/components/blog/NewsletterSignup.astro';
-import { getLocale, localizePath, localizeRoute, useTranslations, type Locale } from '@/i18n';
+import { getLocale, localizeRoute, useTranslations, type Locale } from '@/i18n';
 import Button from '@/components/ui/form/Button/Button.astro';
 import { createBlogPostSchema } from '@/lib/schema';
 
@@ -187,6 +186,7 @@ const postSchema = createBlogPostSchema({
           <Button href={blogHref} variant="outline" leadingIcon="arrow-left">
             {t('blog.backToBlog')}
           </Button>
+          <Button href="/rss.xml" variant="outline" leadingIcon="rss">{t('blogPage.rss')}</Button>
         </div>
       </footer>
       </div>
@@ -220,14 +220,6 @@ const postSchema = createBlogPostSchema({
       </div>
     )
   }
-
-  <ClosingCta
-    eyebrow={t('blogPage.cta.badge')}
-    title={t('blogPage.cta.heading')}
-    lead={t('blogPage.cta.lead')}
-    primary={{ label: t('blogPage.cta.button'), href: localizePath('/blog/getting-started-with-astro-rocket/', locale) }}
-    secondary={false}
-  />
 
   <SiteFooter slot="footer" background="secondary" showCopyright={false} />
 </BaseLayout>

@@ -5,14 +5,12 @@
  * /projects, its further pages (/projects/page/<n>, after
  * PROJECTS_PER_PAGE projects) and a page per tag (/projects/tag/<tag>).
  *
- * Top to bottom: the hero, the tags, the projects in two columns, the page
- * links, and the closing band. Copy is under `projectsPage` in the
- * translations.
+ * Top to bottom: the hero, the tags, the projects in two columns, and the
+ * page links. Copy is under `projectsPage` in the translations.
  */
 import LandingLayout from '@/layouts/LandingLayout.astro';
 import RocketHero from '@/components/site/RocketHero.astro';
 import RocketProjectCard from '@/components/site/RocketProjectCard.astro';
-import ClosingCta from '@/components/fx/ClosingCta.astro';
 import Section from '@/components/site/Section.astro';
 import Icon from '@/components/ui/primitives/Icon/Icon.astro';
 import { localizeRoute, useTranslations, type Locale } from '@/i18n';
@@ -105,14 +103,6 @@ const lead = tag
       )
     }
   </Section>
-
-  <ClosingCta
-    eyebrow={k('cta.badge')}
-    title={k('cta.heading')}
-    lead={k('cta.lead')}
-    primary={{ label: k('cta.primary'), href: localizeRoute('contact', locale) }}
-    secondary={{ label: k('cta.secondary'), href: localizeRoute('about', locale) }}
-  />
 </LandingLayout>
 
 <style>

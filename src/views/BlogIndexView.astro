@@ -5,18 +5,18 @@
  * for its further pages (/blog/page/<n>, after POSTS_PER_PAGE posts) and a
  * page per tag (/blog/tag/<tag>), with their localized twins.
  *
- * Top to bottom: the hero with the tags, the featured posts (on the first
- * page), all other posts in three columns, the page links, and the closing
- * band. Copy is under `blogPage` in the translations.
+ * Top to bottom: the hero with the tags and the RSS link, the featured posts
+ * (on the first page), all other posts in three columns, and the page links.
+ * Copy is under `blogPage` in the translations.
  */
 import LandingLayout from '@/layouts/LandingLayout.astro';
 import RocketHero from '@/components/site/RocketHero.astro';
 import RocketPostCard from '@/components/site/RocketPostCard.astro';
-import ClosingCta from '@/components/fx/ClosingCta.astro';
 import Section from '@/components/site/Section.astro';
 import SectionHead from '@/components/site/SectionHead.astro';
 import Icon from '@/components/ui/primitives/Icon/Icon.astro';
-import { localizePath, localizeRoute, useTranslations, type Locale } from '@/i18n';
+import Button from '@/components/ui/form/Button/Button.astro';
+import { localizeRoute, useTranslations, type Locale } from '@/i18n';
 import { getBlogPageUrl, getPosts, getPostTags, getPostTagSlug, getPostTagUrl, POSTS_PER_PAGE } from '@/lib/blog';
 
 interface Props {
@@ -73,6 +73,9 @@ const showFeatured = !tag && page === 1 && featured.length > 0;
         </nav>
       )
     }
+    <div class="mt-6 flex justify-center">
+      <Button href="/rss.xml" variant="outline" size="sm" leadingIcon="rss">{t('blogPage.rss')}</Button>
+    </div>
   </RocketHero>
 
   {
@@ -117,14 +120,6 @@ const showFeatured = !tag && page === 1 && featured.length > 0;
       </Section>
     )
   }
-
-  <ClosingCta
-    eyebrow={k('cta.badge')}
-    title={k('cta.heading')}
-    lead={k('cta.lead')}
-    primary={{ label: k('cta.button'), href: localizePath('/blog/getting-started-with-astro-rocket/', locale) }}
-    secondary={false}
-  />
 </LandingLayout>
 
 <style>

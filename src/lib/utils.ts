@@ -12,13 +12,23 @@ export function formatDate(date: Date, locale = 'en-US'): string {
   }).format(date);
 }
 
+const WORDS_PER_MINUTE = 200;
+const HAN_CHARS_PER_MINUTE = 300;
+const HAN_CHAR = /\p{Script=Han}/gu;
+const WORD = /[\p{L}\p{N}]+(?:['’_-][\p{L}\p{N}]+)*/gu;
+
 /**
- * Calculate reading time (minutes) for content, e.g. a collection entry's `body`
+ * Calculate reading time (minutes) for content, e.g. a collection entry's `body`.
+ * Han characters are counted individually (Chinese has no spaces between
+ * words), and Latin/number words are counted separately, so mixed Chinese and
+ * English text is estimated from both.
  */
 export function getReadingTime(content: string): number {
-  const wordsPerMinute = 200;
-  const words = content.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / wordsPerMinute));
+  const text = content.normalize('NFC');
+  const hanChars = text.match(HAN_CHAR)?.length ?? 0;
+  const words = text.replace(HAN_CHAR, ' ').match(WORD)?.length ?? 0;
+  const minutes = hanChars / HAN_CHARS_PER_MINUTE + words / WORDS_PER_MINUTE;
+  return Math.max(1, Math.ceil(minutes));
 }
 
 /**

@@ -8,6 +8,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { defaultLocale, isValidLocale, type Locale } from '@/i18n/config';
 import { localizeRoute } from '@/i18n/paths';
 import { getReadingTime } from '@/lib/utils';
+import { getTagUrlSegment, summarizeTags, tagToSlug, type TagSummary } from '@/lib/tags';
 
 export type BlogPost = CollectionEntry<'blog'>;
 
@@ -49,30 +50,21 @@ export function getBlogPageUrl(n: number, locale: Locale | string = defaultLocal
   return n <= 1 ? base : `${base}/page/${n}`;
 }
 
-/** A tag as it appears in the address: 'Getting Started' → 'getting-started'. */
+/**
+ * A tag as it appears in the address: 'Getting Started' → 'getting-started',
+ * '缓存' → '缓存'. The slug is decoded and NFC-normalized; URLs encode it once.
+ */
 export function getPostTagSlug(tag: string): string {
-  return tag
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  return tagToSlug(tag);
 }
 
 export function getPostTagUrl(tag: string, locale: Locale | string = defaultLocale): string {
-  return `${localizeRoute('blog', locale)}/tag/${getPostTagSlug(tag)}`;
+  return `${localizeRoute('blog', locale)}/tag/${getTagUrlSegment(tag)}`;
 }
 
 /** The tags of these posts, most used first, each with its count. */
-export function getPostTags(posts: BlogPost[]): { name: string; slug: string; count: number }[] {
-  const tags = new Map<string, { name: string; slug: string; count: number }>();
-  for (const post of posts) {
-    for (const name of post.data.tags) {
-      const slug = getPostTagSlug(name);
-      const tag = tags.get(slug) ?? { name, slug, count: 0 };
-      tag.count += 1;
-      tags.set(slug, tag);
-    }
-  }
-  return [...tags.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+export function getPostTags(posts: BlogPost[]): TagSummary[] {
+  return summarizeTags(posts.map((post) => post.data.tags));
 }
 
 /** What one address under /blog shows. */

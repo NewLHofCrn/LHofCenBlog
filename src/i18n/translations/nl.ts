@@ -587,6 +587,7 @@ const nl: SiteStrings & UIStrings = {
     shareOn: 'Delen op {network}',
   },
   blogPage: {
+    rss: 'RSS',
     readMore: 'Lees het artikel',
     description:
       'De Astro Rocket-blog: praktische gidsen voor het instellen, configureren en bouwen met het thema.',
