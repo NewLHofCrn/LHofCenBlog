@@ -42,6 +42,25 @@ describe('utils', () => {
     expect(getReadingTime('word '.repeat(201))).toBe(2);
   });
 
+  it('keeps English reading time by words', () => {
+    expect(getReadingTime('word '.repeat(200))).toBe(1);
+    expect(getReadingTime('word '.repeat(201))).toBe(2);
+  });
+
+  it('counts continuous Chinese characters instead of treating them as one word', () => {
+    expect(getReadingTime('字'.repeat(1200))).toBe(4);
+  });
+
+  it('ignores Chinese punctuation when estimating', () => {
+    expect(getReadingTime('你好，世界。')).toBe(1);
+    expect(getReadingTime('你好，世界。'.repeat(100))).toBe(2);
+  });
+
+  it('estimates mixed Chinese and English text from both', () => {
+    expect(getReadingTime('字'.repeat(600) + ' word'.repeat(200))).toBe(3);
+    expect(getReadingTime('使用 Astro 构建现代博客。 '.repeat(60))).toBe(2);
+  });
+
   it('generates prefixed ids', () => {
     expect(generateId('tab')).toMatch(/^tab-[a-z0-9]+$/);
   });
