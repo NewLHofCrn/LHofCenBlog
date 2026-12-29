@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtemp, mkdir, rm, symlink, unlink, readFile, lstat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import YAML from 'yaml';
 
@@ -137,15 +136,19 @@ async function prepare(root, index) {
   const tree = await staged('write-tree');
   return { head, tree, paths, skipped, withdraw, repo: await destination(root) };
 }
-async function workspace(fn) {
-  const dir = await mkdtemp(join(tmpdir(), 'astro-publish-'));
+async function workspace(root, fn) {
+  // Keep the Astro build on the same drive as its dependencies on Windows.
+  const dir = await mkdtemp(
+    join(await git(root, ['rev-parse', '--absolute-git-dir']), 'astro-publish-')
+  );
   try {
     return await fn(dir);
   } finally {
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 }
-export const inspect = (root) => workspace((dir) => prepare(root, join(dir, 'preview.index')));
+export const inspect = (root) =>
+  workspace(root, (dir) => prepare(root, join(dir, 'preview.index')));
 
 async function build(root, dir, env) {
   const cwd = join(dir, 'snapshot');
@@ -189,7 +192,7 @@ async function push(root, repo, sha) {
   }
 }
 export async function release(root, expected, send = false, steps = { build, push }) {
-  return workspace(async (dir) => {
+  return workspace(root, async (dir) => {
     const index = join(dir, 'publish.index');
     const env = { ...gitEnv, GIT_INDEX_FILE: index };
     const plan = await prepare(root, index);
