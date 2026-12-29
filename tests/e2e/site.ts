@@ -17,16 +17,28 @@ const routeDefs: Record<
 
 export const hasRoute = (id: string) => id in routeDefs;
 
-/** Default-locale blog post slugs (non-drafts). */
-export const posts = (() => {
+/** The default locale's blog URL without a trailing slash, e.g. `/blog`. */
+export const blogPath = `/${routes.blog.path}`;
+
+const blogFiles = (() => {
   const dir = path.join(root, 'src/content/blog', defaultLocale);
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
     .filter((f) => /\.mdx?$/.test(f))
-    .filter((f) => !/^draft:\s*true/m.test(fs.readFileSync(path.join(dir, f), 'utf8')))
-    .map((f) => f.replace(/\.mdx?$/, ''));
+    .map((file) => ({
+      slug: file.replace(/\.mdx?$/, ''),
+      source: fs.readFileSync(path.join(dir, file), 'utf8'),
+    }));
 })();
+
+const isDraft = (source: string) => /^draft:\s*true/m.test(source);
+
+/** Default-locale blog post slugs (non-drafts). */
+export const posts = blogFiles.filter(({ source }) => !isDraft(source)).map(({ slug }) => slug);
+
+/** Default-locale blog draft slugs. */
+export const draftPosts = blogFiles.filter(({ source }) => isDraft(source)).map(({ slug }) => slug);
 
 /**
  * Pages to smoke-test: every route except the component showcase, plus every
@@ -36,7 +48,7 @@ export const PAGES = [
   ...Object.entries(routeDefs)
     .filter(([id]) => id !== 'components')
     .map(([, r]) => `/${r.path}`),
-  ...posts.map((slug) => `/blog/${slug}`),
+  ...posts.map((slug) => `${blogPath}/${slug}`),
 ];
 
 /** Every page, for checks that apply everywhere. */
