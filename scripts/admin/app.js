@@ -3,8 +3,8 @@ const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
 const form = $('#form'),
   fields = $('#fields'),
-  frame = $('iframe'),
   stage = $('#stage');
+let frame = $('iframe');
 const origin = 'http://127.0.0.1:4587';
 let state,
   tab = 'profile',
@@ -105,7 +105,11 @@ function preview(path, delay = 0) {
   target = path;
   clearTimeout(timer);
   timer = setTimeout(() => {
-    frame.src = origin + path;
+    // A fresh frame avoids cross-document transitions while an animated preview is loading.
+    const next = frame.cloneNode(false);
+    next.src = origin + path;
+    frame.replaceWith(next);
+    frame = next;
   }, delay);
 }
 $('#refresh').onclick = () => preview(target);
