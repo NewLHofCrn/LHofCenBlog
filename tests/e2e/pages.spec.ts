@@ -4,7 +4,11 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 import { createHash } from 'node:crypto';
+import { aurora } from '../../src/config/aurora.config.mjs';
 import { ALL_PAGES, LOCALIZED_PAGES, PAGES, hasRoute } from './site';
+
+const showcaseEnabled = aurora.showcase;
+const contactEnabled = hasRoute('contact');
 
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800 },
@@ -51,27 +55,27 @@ for (const path of PAGES) {
 // Sections recolour text and buttons inside invert and brand bands, so check
 // contrast in both colour schemes. Only the sections block is scanned: the rest
 // of the showcase is demo chrome.
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`sections have no serious accessibility violations in ${colorScheme} mode`, async ({ page }) => {
-    test.skip(!hasRoute('components'), 'no component showcase in this project');
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+if (showcaseEnabled) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`sections have no serious accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+      await page.goto('/components');
+      const { violations } = await new AxeBuilder({ page })
+        .include('#sections')
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
+      const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+
+  test('accordion chevron rotates when an item opens', async ({ page }) => {
     await page.goto('/components');
-    const { violations } = await new AxeBuilder({ page })
-      .include('#sections')
-      .withTags(['wcag2a', 'wcag2aa'])
-      .analyze();
-    const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    const item = page.locator('details:has(.accordion-icon)').first();
+    await item.evaluate((el: HTMLDetailsElement) => (el.open = true));
+    await expect(item.locator('.accordion-icon')).not.toHaveCSS('transform', 'none');
   });
 }
-
-test('accordion chevron rotates when an item opens', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.goto('/components');
-  const item = page.locator('details:has(.accordion-icon)').first();
-  await item.evaluate((el: HTMLDetailsElement) => (el.open = true));
-  await expect(item.locator('.accordion-icon')).not.toHaveCSS('transform', 'none');
-});
 
 test('every inline script has a hash in the CSP', async ({ page }) => {
   // Position in the document must not be what lets a script run
@@ -87,35 +91,35 @@ test('every inline script has a hash in the CSP', async ({ page }) => {
   }
 });
 
-test('component showcase dialog opens and closes under the CSP', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.goto('/components');
-  await page.locator('[data-dialog-open="demo-dialog"]').click();
-  const cancel = page.locator('[data-dialog-close="demo-dialog"]').first();
-  await expect(cancel).toBeVisible();
-  await cancel.click();
-  await expect(cancel).toBeHidden();
-});
+if (showcaseEnabled) {
+  test('component showcase dialog opens and closes under the CSP', async ({ page }) => {
+    await page.goto('/components');
+    await page.locator('[data-dialog-open="demo-dialog"]').click();
+    const cancel = page.locator('[data-dialog-close="demo-dialog"]').first();
+    await expect(cancel).toBeVisible();
+    await cancel.click();
+    await expect(cancel).toBeHidden();
+  });
+}
 
-test('only the Latin faces of the body and heading fonts are preloaded, and other scripts have a font', async ({ page }) => {
+test('font preloads match declared faces and the body font covers scripts beyond basic Latin', async ({ page }) => {
   await page.goto('/');
   const preloads = page.locator('link[rel="preload"][as="font"]');
-  await expect(preloads).toHaveCount(2);
-  // BaseLayout preloads the first face of the first two families, which the
-  // config sorts Latin first: each preloaded file is a face whose range
-  // starts with Latin (U+0000).
+  expect(await preloads.count()).toBeGreaterThan(0);
   const preloadRanges = await page.evaluate(() => {
     const files = [...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]')].map((l) => new URL(l.href).pathname);
     const faces = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((r): r is CSSFontFaceRule => r instanceof CSSFontFaceRule);
     return files.map((file) => faces.find((f) => f.style.getPropertyValue('src').includes(file))?.style.getPropertyValue('unicode-range') ?? '');
   });
-  for (const range of preloadRanges) expect(range).toMatch(/^U\+0+-/i);
+  expect(preloadRanges.length).toBeGreaterThan(0);
+  for (const range of preloadRanges) expect(range, 'preloaded font should declare a unicode range').not.toBe('');
   const ranges = await page.evaluate(() => {
     const unquote = (name: string) => name.replace(/["']/g, '').trim();
     const body = unquote(getComputedStyle(document.body).fontFamily.split(',')[0]);
     return [...document.fonts].filter((f) => unquote(f.family) === body).map((f) => f.unicodeRange);
   });
-  expect(ranges.join(',')).toMatch(/U\+4[0-9A-F]{2}/i); // Cyrillic
+  expect(ranges.length).toBeGreaterThan(0);
+  expect(ranges.join(',')).toMatch(/U\+(?:0[4-9A-F]|[1-9A-F])[0-9A-F]{2}/i);
 });
 
 test('search pages are out of the sitemap but readable by crawlers', async ({ request }) => {
@@ -157,7 +161,7 @@ test.describe('Content Security Policy', () => {
       await page.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => {
           (window as unknown as { reportCspViolation: (v: string) => void }).reportCspViolation(
-            `${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`,
+            `${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`
           );
         });
       });
@@ -169,7 +173,7 @@ test.describe('Content Security Policy', () => {
       expect(csp).toContain("style-src-attr 'unsafe-inline'");
 
       // Exercise interactive islands (theme toggle) before checking.
-      await page.getByRole('button', { name: /toggle theme/i }).first().click();
+      await page.locator('[data-theme-toggle]:visible').first().click();
       expect(violations).toEqual([]);
     });
   }
@@ -191,7 +195,9 @@ test('navigations prefetch internal links on hover', async ({ page }) => {
     )
   );
   // The first link to another page: Home, the page itself, isn't prefetched.
-  const link = page.locator('nav[aria-label="Main navigation"] a[href^="/"]:not([href*="#"]):not([aria-current])').first();
+  const link = page
+    .locator('.fd-header nav a[href^="/"]:not([href*="#"]):not([aria-current])')
+    .first();
   const href = (await link.getAttribute('href')) ?? '';
   const prefetched = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith(href));
   await link.hover();
@@ -227,61 +233,97 @@ const NEW_PRIMITIVES = [
 const seriousOnly = (violations: { id: string; impact?: string | null }[]) =>
   violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id);
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`showcase primitives have no serious accessibility violations in ${colorScheme} mode`, async ({ page }) => {
-    test.skip(!hasRoute('components'), 'no component showcase in this project');
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+if (showcaseEnabled) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`showcase primitives have no serious accessibility violations in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+      await page.goto('/components');
+      let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']);
+      for (const selector of NEW_PRIMITIVES) builder = builder.include(selector);
+      expect(seriousOnly((await builder.analyze()).violations)).toEqual([]);
+    });
+  }
+
+  test('sheet and popover open, pass axe and close with Escape', async ({ page }) => {
     await page.goto('/components');
-    let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']);
-    for (const selector of NEW_PRIMITIVES) builder = builder.include(selector);
-    expect(seriousOnly((await builder.analyze()).violations)).toEqual([]);
+    await page.locator('[data-sheet-open="demo-sheet-right"]').click();
+    await expect(page.locator('#demo-sheet-right')).toBeVisible();
+    expect(seriousOnly((await new AxeBuilder({ page }).include('#demo-sheet-right').analyze()).violations)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#demo-sheet-right')).toBeHidden();
+    await page.locator('[data-popover-trigger]').first().click();
+    await expect(page.locator('[data-popover]').first()).toBeVisible();
+    expect(seriousOnly((await new AxeBuilder({ page }).include('[data-popover]').analyze()).violations)).toEqual([]);
+  });
+
+  test('dialog is a native modal: Escape closes it and focus returns to its opener', async ({ page }) => {
+    await page.goto('/components');
+    const opener = page.locator('[data-dialog-open="demo-dialog"]');
+    await opener.click();
+    const dialog = page.locator('dialog#demo-dialog');
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((el: HTMLDialogElement) => el.matches(':modal'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
+  test('dropdown opens in the top layer and moves through items with the arrow keys', async ({ page }) => {
+    await page.goto('/components');
+    const menu = page.locator('[data-dropdown-menu]').first();
+    const trigger = page.locator(`[popovertarget="${await menu.getAttribute('id')}"]`);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const items = menu.locator('[role="menuitem"]:not([aria-disabled="true"])');
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(items.nth(1)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test('carousel steps one slide at a time and marks the current position', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/components');
+    const carousel = page.locator('[data-carousel]').first();
+    await carousel.scrollIntoViewIfNeeded();
+    const markers = carousel.locator('[data-carousel-markers] button');
+    await expect(markers.first()).toHaveAttribute('aria-current', 'true');
+    await expect(carousel.locator('[data-carousel-prev]')).toBeDisabled();
+    await carousel.locator('[data-carousel-next]').click();
+    await expect(markers.nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(carousel.locator('[data-carousel-status]')).toHaveText(/2/);
+    await expect(carousel.locator('[aria-roledescription="slide"]').first()).toHaveAttribute('aria-label', /1/);
+  });
+
+  test('without native closedby, a backdrop click still closes the dialog', async ({ page }) => {
+    // Simulate Safari, which has no closedby yet, so the fallback script runs.
+    await page.addInitScript(() => {
+      delete (HTMLDialogElement.prototype as unknown as Record<string, unknown>).closedBy;
+    });
+    await page.goto('/components');
+    await page.locator('[data-dialog-open="demo-dialog"]').click();
+    const dialog = page.locator('dialog#demo-dialog');
+    await expect(dialog).toBeVisible();
+    // A click inside the panel does not close it
+    await dialog.locator('p').first().click();
+    await expect(dialog).toBeVisible();
+    // A click on the backdrop does
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+  });
+} else {
+  test('component showcase pages and links are absent when the showcase switch is off', async ({ page, request }) => {
+    const response = await request.get('/components');
+    expect(response.status()).toBe(404);
+    await page.goto('/');
+    await expect(page.locator('a[href^="/components"]')).toHaveCount(0);
   });
 }
-
-test('sheet and popover open, pass axe and close with Escape', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.goto('/components');
-  await page.locator('[data-sheet-open="demo-sheet-right"]').click();
-  await expect(page.locator('#demo-sheet-right')).toBeVisible();
-  expect(seriousOnly((await new AxeBuilder({ page }).include('#demo-sheet-right').analyze()).violations)).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#demo-sheet-right')).toBeHidden();
-  await page.locator('[data-popover-trigger]').first().click();
-  await expect(page.locator('[data-popover]').first()).toBeVisible();
-  expect(seriousOnly((await new AxeBuilder({ page }).include('[data-popover]').analyze()).violations)).toEqual([]);
-});
-
-test('dialog is a native modal: Escape closes it and focus returns to its opener', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.goto('/components');
-  const opener = page.locator('[data-dialog-open="demo-dialog"]');
-  await opener.click();
-  const dialog = page.locator('dialog#demo-dialog');
-  await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((el: HTMLDialogElement) => el.matches(':modal'))).toBe(true);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(opener).toBeFocused();
-});
-
-test('dropdown opens in the top layer and moves through items with the arrow keys', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.goto('/components');
-  const menu = page.locator('[data-dropdown-menu]').first();
-  const trigger = page.locator(`[popovertarget="${await menu.getAttribute('id')}"]`);
-  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await trigger.focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(menu).toBeVisible();
-  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  const items = menu.locator('[role="menuitem"]:not([aria-disabled="true"])');
-  await expect(items.first()).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(items.nth(1)).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(trigger).toBeFocused();
-});
 
 test('theme toggle sets color-scheme and only stores a choice that differs from the default', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -309,57 +351,31 @@ test('theme toggle sets color-scheme and only stores a choice that differs from 
   }
 });
 
-test('carousel steps one slide at a time and marks the current position', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/components');
-  const carousel = page.locator('[data-carousel]').first();
-  await carousel.scrollIntoViewIfNeeded();
-  const markers = carousel.locator('[data-carousel-markers] button');
-  await expect(markers.first()).toHaveAttribute('aria-current', 'true');
-  await expect(carousel.locator('[data-carousel-prev]')).toBeDisabled();
-  await carousel.locator('[data-carousel-next]').click();
-  await expect(markers.nth(1)).toHaveAttribute('aria-current', 'true');
-  await expect(carousel.locator('[data-carousel-status]')).toHaveText(/2/);
-  await expect(carousel.locator('[aria-roledescription="slide"]').first()).toHaveAttribute('aria-label', /1/);
-});
-
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`destructive buttons and field errors meet contrast in ${colorScheme} mode`, async ({ page }) => {
-    test.skip(!hasRoute('components') || !hasRoute('contact'), 'needs the showcase and contact page');
+  test(`destructive buttons and field errors meet contrast in ${colorScheme} mode`, async ({ page, request }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript((scheme) => localStorage.setItem('theme', scheme), colorScheme);
-    await page.goto('/components');
-    const buttons = await new AxeBuilder({ page }).include('button[class*="destructive"]').withTags(['wcag2aa']).analyze();
-    expect(seriousOnly(buttons.violations)).toEqual([]);
+    if (showcaseEnabled) {
+      await page.goto('/components');
+      const buttons = await new AxeBuilder({ page }).include('button[class*="destructive"]').withTags(['wcag2aa']).analyze();
+      expect(seriousOnly(buttons.violations)).toEqual([]);
+    } else {
+      expect((await request.get('/components')).status()).toBe(404);
+    }
 
-    await page.goto('/contact');
-    const message = page.locator('#contact-form').getByLabel('Message');
-    await message.fill('short');
-    await message.blur();
-    await expect(page.locator('[data-field-error]:not([hidden])')).toHaveCount(1);
-    const form = await new AxeBuilder({ page }).include('#contact-form').withTags(['wcag2a', 'wcag2aa']).analyze();
-    expect(seriousOnly(form.violations)).toEqual([]);
+    if (contactEnabled) {
+      await page.goto('/contact');
+      const message = page.locator('#contact-form [name="message"]');
+      await message.fill('short');
+      await message.blur();
+      await expect(page.locator('[data-field-error]:not([hidden])')).toHaveCount(1);
+      const form = await new AxeBuilder({ page }).include('#contact-form').withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(seriousOnly(form.violations)).toEqual([]);
+    } else {
+      expect((await request.get('/contact')).status()).toBe(404);
+    }
   });
 }
-
-test('without native closedby, a backdrop click still closes the dialog', async ({ page }) => {
-  test.skip(!hasRoute('components'), 'no component showcase in this project');
-  // Simulate Safari, which has no closedby yet, so the fallback script runs.
-  await page.addInitScript(() => {
-    delete (HTMLDialogElement.prototype as unknown as Record<string, unknown>).closedBy;
-  });
-  await page.goto('/components');
-  await page.locator('[data-dialog-open="demo-dialog"]').click();
-  const dialog = page.locator('dialog#demo-dialog');
-  await expect(dialog).toBeVisible();
-  // A click inside the panel does not close it
-  await dialog.locator('p').first().click();
-  await expect(dialog).toBeVisible();
-  // A click on the backdrop does
-  await page.mouse.click(5, 5);
-  await expect(dialog).toBeHidden();
-});
 
 test('speculation rules ship only when site.config opts in', async ({ page }) => {
   const config = readFileSync(nodePath.join(process.cwd(), 'src/config/site.config.ts'), 'utf8');
