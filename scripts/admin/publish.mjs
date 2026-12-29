@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { promisify, stripVTControlCharacters } from 'node:util';
 import { mkdtemp, mkdir, rm, symlink, unlink, readFile, lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import YAML from 'yaml';
@@ -172,7 +172,10 @@ async function build(root, dir, env) {
   } catch (e) {
     throw Error(
       '生产构建或站点检查失败\n' +
-        (e.stderr || e.stdout || e.message).replace(/\x1b\[[0-9;]*m/g, '').slice(-1500)
+        stripVTControlCharacters(
+          [e.stdout, e.stderr].filter(Boolean).join('\n') || e.message
+        ).slice(0, 1700),
+      { cause: e }
     );
   } finally {
     await unlink(link);
@@ -187,7 +190,8 @@ async function push(root, repo, sha) {
       '未确认推送成功。本地提交 ' +
         sha.slice(0, 8) +
         ' 已保留，请核对 GitHub 登录、仓库权限及远端 main 后重试。\n' +
-        (e.stderr || '').slice(-500)
+        (e.stderr || '').slice(-500),
+      { cause: e }
     );
   }
 }
