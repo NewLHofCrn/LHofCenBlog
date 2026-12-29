@@ -1,3 +1,4 @@
+import { setupRelease } from './release.js';
 const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
 const form = $('#form'),
@@ -68,6 +69,7 @@ function status(text, error = false) {
   $('#status').textContent = text;
   $('#status').classList.toggle('error', error);
 }
+setupRelease(request, () => !busy && !dirty && !!state);
 async function request(path, data) {
   const response = await fetch(
     path,

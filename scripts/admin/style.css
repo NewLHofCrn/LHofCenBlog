@@ -449,3 +449,63 @@ iframe {
     min-width: 126px;
   }
 }
+.publish-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+}
+#publish-panel {
+  max-width: min(525px, 94vw);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px;
+  color: inherit;
+  box-shadow: 0 24px 96px #120d3144;
+}
+#publish-panel::backdrop {
+  background: #16112d75;
+  backdrop-filter: blur(4px);
+}
+#publish-panel #configure {
+  margin-top: 10px;
+}
+#publish-panel summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+#summary pre,
+#release-result {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow: auto;
+  background: #f6f5fb;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#release-result {
+  margin: 18px 0;
+}
+#release-result.error {
+  color: #922b44;
+  background: #fff2f4;
+}
+#release-result.ok {
+  color: #08634b;
+  background: #e6fcf5;
+}
+@media (max-width: 980px) {
+  .publish-tools #open {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  #publish-open {
+    font-size: 13px;
+    padding: 9px 11px;
+  }
+}

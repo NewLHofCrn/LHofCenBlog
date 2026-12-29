@@ -12,16 +12,12 @@ import {
 import { dirname, resolve, join } from 'node:path';
 import sharp from 'sharp';
 import YAML from 'yaml';
+import { summarizeTags } from '../../src/lib/tags.ts';
+import { inspect, configure, release } from './publish.mjs';
 
 const site = resolve(import.meta.dirname, '../..');
-const split =
-  existsSync(resolve(site, '../.tools/integration/src/config/editor.json')) &&
-  existsSync(resolve(site, '../content/src/lib/tags.ts'));
-const content = split ? resolve(site, '../content') : site;
-const preview = split ? resolve(site, '../.tools/integration') : site;
-const { summarizeTags } = await import(
-  new URL('file:///' + content.replaceAll('\\', '/').replace(/^\//, '') + '/src/lib/tags.ts')
-);
+const content = site;
+let writing = false;
 const host = '127.0.0.1:4590';
 const config = 'src/config/editor.json';
 const types = ['blog', 'projects'];
@@ -82,20 +78,10 @@ function replace(file, data) {
   renameSync(tmp, file);
 }
 function save(root, path, rev, data) {
-  const file = join(root, path),
-    mirror = join(preview, path);
+  const file = join(root, path);
   const old = read(file);
   check(version(old) === rev, '内容已变化或短名已存在，请刷新后再试');
-  check(file === mirror || read(mirror) === old, '预览副本与工作树不同，已停止以免覆盖改动');
   replace(file, data);
-  if (file !== mirror) {
-    try {
-      replace(mirror, data);
-    } catch (error) {
-      replace(file, old);
-      throw error;
-    }
-  }
 }
 function parse(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
@@ -206,7 +192,7 @@ async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
       .webp({ quality: 86 })
       .toBuffer();
     const file = 'assets/' + type + '/' + randomUUID() + '.webp';
-    for (const root of new Set([content, preview])) replace(join(root, 'src', file), bytes);
+    replace(join(content, 'src', file), bytes);
     fields[image] = '../../../' + file;
   }
   for (const [key, v] of Object.entries(fields)) {
@@ -224,6 +210,7 @@ const pages = {
   '/': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/release.js': ['release.js', 'text/javascript'],
 };
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -257,10 +244,24 @@ createServer(async (req, res) => {
         chunks.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(chunks).toString());
-      if (req.url === '/settings')
-        save(site, config, input.rev, JSON.stringify(settings(input.data), null, 2) + '\n');
-      else if (req.url === '/entry') await entry(input);
-      else throw Error('未知请求');
+      check(!writing, '正在保存或发布，请稍候。');
+      writing = true;
+      try {
+        if (req.url === '/plan' || req.url === '/destination') {
+          if (req.url === '/destination') await configure(site, input.repo);
+          return res.end(JSON.stringify(await inspect(site)));
+        }
+        if (req.url === '/check' || req.url === '/publish') {
+          const result = await release(site, input, req.url === '/publish');
+          return res.end(JSON.stringify(result));
+        }
+        if (req.url === '/settings')
+          save(site, config, input.rev, JSON.stringify(settings(input.data), null, 2) + '\n');
+        else if (req.url === '/entry') await entry(input);
+        else throw Error('未知请求');
+      } finally {
+        writing = false;
+      }
     } else check(req.method === 'GET' && req.url === '/state');
     res.end(JSON.stringify(state()));
   } catch (error) {

@@ -1,10 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "TOOLS=%~dp0..\.tools"
+set "TOOLS=%~dp0..\Astro-Rocket-worktrees\.tools"
 set "PATH=%TOOLS%\node;%TOOLS%\node_modules\.bin;%PATH%"
 set "ASTRO_TELEMETRY_DISABLED=1"
-if exist "%TOOLS%\integration\src\config\editor.json" pushd "%TOOLS%\integration"
 curl.exe -fsS --noproxy "*" --max-time 6 http://127.0.0.1:4587/ -o NUL 2>NUL
 if errorlevel 1 (
   call pnpm.cmd dev:bg --host 127.0.0.1 --port 4587

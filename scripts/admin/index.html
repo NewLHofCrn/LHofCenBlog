@@ -19,8 +19,39 @@
         <button data-tab="profile">个人资料</button><button data-tab="design">首页设计</button
         ><button data-tab="blog">文章</button><button data-tab="projects">项目</button>
       </nav>
-      <a id="open" href="http://127.0.0.1:4587/" target="_blank" rel="noopener">打开网站 ↗</a>
+      <div class="publish-tools">
+        <a id="open" href="http://127.0.0.1:4587/" target="_blank" rel="noopener">打开网站 ↗</a>
+        <button class="primary" id="publish-open">发布到云端</button>
+      </div>
     </header>
+    <dialog id="publish-panel" aria-labelledby="publish-title">
+      <div class="heading">
+        <h1 id="publish-title">发布到云端</h1>
+        <button id="dismiss" aria-label="关闭">✕</button>
+      </div>
+      <p>从本机 main 推送到 GitHub。仓库连接 Vercel 后，推送会触发部署。</p>
+      <label
+        >GitHub 仓库<input id="repository" placeholder="用户名/仓库名" autocomplete="off"
+      /></label>
+      <button id="configure" class="outline">保存发布目标</button>
+      <div id="summary"></div>
+      <details>
+        <summary>首次发布须知</summary>
+        <p>
+          请使用自己有写权限的空仓库，建议设为私有。首次推送会上传本地 main 的全部 Git
+          历史，包括已提交的示例和作者信息。请先确认其适合共享。
+        </p>
+        <p>
+          推送后在 Vercel 导入仓库，选择 Node.js 24，设置 SITE_URL
+          并重新部署。正式站点不含草稿。上线前请补齐隐私页和真实内容。
+        </p>
+      </details>
+      <div id="release-result" role="status"></div>
+      <div class="publish-tools">
+        <button id="dry-run" class="outline" disabled>仅检查</button
+        ><button id="send" class="primary" disabled>确认发布</button>
+      </div>
+    </dialog>
     <main>
       <section class="editor">
         <form id="form">
