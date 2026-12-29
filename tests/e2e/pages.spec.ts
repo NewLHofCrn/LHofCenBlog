@@ -337,12 +337,13 @@ test('theme toggle sets color-scheme and only stores a choice that differs from 
 
   const toggle = page.locator('[data-theme-toggle]:visible').first();
   await toggle.click();
-  expect(await scheme()).toBe(startDark ? 'light' : 'dark');
+  // The View Transition callback switches the theme asynchronously after the click.
+  await expect.poll(scheme).toBe(startDark ? 'light' : 'dark');
   expect(await stored()).toBe(startDark ? 'light' : 'dark');
 
   // Back to what the default shows: the stored value goes instead of pinning it
   await toggle.click();
-  expect(await scheme()).toBe(startDark ? 'dark' : 'light');
+  await expect.poll(scheme).toBe(startDark ? 'dark' : 'light');
   expect(await stored()).toBeNull();
 
   if (fallback === 'system') {
