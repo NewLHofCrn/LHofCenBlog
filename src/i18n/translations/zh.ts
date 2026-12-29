@@ -7,7 +7,7 @@
  * 未提供的个人资料保留明确的占位标记。
  */
 import type { UIStrings } from '../ui';
-import editor from '../../config/editor.json';
+import editor from '../../config/editor.json' with { type: 'json' };
 import type { SiteStrings } from './en';
 
 const pending = (label: string) => label.replace(/^\[\[placeholder: (.+)\]\]$/, '$1待补');
