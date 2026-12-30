@@ -665,6 +665,11 @@ main.writing {
 #paper-body math[display='block'] {
   display: math;
 }
+#paper-body mtd.case-gap {
+  font-size: 0;
+  line-height: 0;
+  padding: 0;
+}
 #paper-body mtext[mathvariant='bold'] {
   font-weight: 700;
 }

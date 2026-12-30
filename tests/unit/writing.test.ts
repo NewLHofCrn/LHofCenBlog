@@ -32,6 +32,29 @@ test('the studio and Astro render the same diagrams and math without external fo
     }
   }
 });
+test('nested cases preserve individual pt gaps and ordinary line breaks', async () => {
+  const body = [
+    '$$',
+    '\\begin{cases}',
+    'A\\begin{cases}a\\\\[12pt]\\textbf{需求分析}\\\\c\\end{cases}\\\\[16pt]',
+    'B\\begin{cases}d\\\\[6pt]e\\end{cases}',
+    '\\end{cases}',
+    '$$',
+  ].join('\n');
+  const astro = await createMarkdownProcessor({
+    ...writing,
+    syntaxHighlight: { type: 'shiki', excludeLangs: ['math'] },
+  });
+  for (const html of [(await renderBody(body)).html, (await astro.render(body)).code]) {
+    expect([...html.matchAll(/<mspace height="(\d+)pt"/g)].map((m) => m[1])).toEqual([
+      '12',
+      '16',
+      '6',
+    ]);
+    expect(html).toContain('mathvariant="bold"');
+  }
+});
+
 test('preview skips raw HTML, external image URLs and invalid diagram markup', async () => {
   const { html, warnings } = await renderBody(
     '<script>alert(1)</script>\n\n![image](https://example.com/image.jpg)\n\n```mermaid\nunsupported diagram\n```'

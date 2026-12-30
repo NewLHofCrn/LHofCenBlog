@@ -48,6 +48,52 @@ function diagrams() {
     });
   };
 }
+// KaTeX emits one uniform MathML rowspacing, losing individual \\[12pt] gaps.
+// Match nested cases in source order and leave unfamiliar layouts untouched.
+function caseSpacing() {
+  return (tree) => {
+    walk(tree, (math) => {
+      if (math.tagName !== 'math') return;
+      const tables = [];
+      let source = '';
+      walk(math, (node) => {
+        if (node.tagName === 'mtable') tables.push(node);
+        if (node.tagName === 'annotation') source = node.children[0]?.value || '';
+      });
+      if (!tables.length || !source.includes('\\\\[')) return;
+      const groups = [],
+        stack = [];
+      const tokens = /\\(begin|end)\{([^}]+)\}|\\\\(?:\[(\d+(?:\.\d+)?)pt\])?/g;
+      for (const [, action, name, size] of source.replace(/%[^\n]*/g, '').matchAll(tokens)) {
+        if (action && name !== 'cases') return;
+        if (action === 'begin') {
+          const gaps = [];
+          groups.push(gaps);
+          stack.push(gaps);
+        } else if (action === 'end') stack.pop();
+        else stack.at(-1)?.push(Number(size) || 0);
+      }
+      if (stack.length || groups.length !== tables.length) return;
+      const element = (tagName, properties, ...children) => ({
+        type: 'element',
+        tagName,
+        properties,
+        children,
+      });
+      tables.forEach((table, i) => {
+        const gaps = groups[i];
+        if (gaps.length !== table.children.length - 1) return;
+        table.children = table.children.flatMap((row, j) => {
+          if (!gaps[j]) return [row];
+          const space = element('mspace', { height: Math.min(gaps[j], 200) + 'pt' });
+          const cell = element('mtd', { className: ['case-gap'] }, space);
+          return [row, element('mtr', { ariaHidden: 'true' }, cell)];
+        });
+      });
+    });
+  };
+}
+
 export const mathOptions = {
   output: 'mathml',
   trust: false,
@@ -57,5 +103,5 @@ export const mathOptions = {
 };
 export const writing = {
   remarkPlugins: [remarkMath, diagrams],
-  rehypePlugins: [[rehypeKatex, mathOptions]],
+  rehypePlugins: [[rehypeKatex, mathOptions], caseSpacing],
 };

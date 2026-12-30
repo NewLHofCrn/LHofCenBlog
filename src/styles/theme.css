@@ -473,6 +473,11 @@ h6 {
   overflow-x: auto;
   padding-block: 0.65em;
 }
+.rk-text mtd.case-gap {
+  font-size: 0;
+  line-height: 0;
+  padding: 0;
+}
 .rk-text mtext[mathvariant='bold'] {
   font-weight: 700;
 }
