@@ -12,6 +12,8 @@ tags:
 featured: false
 draft: false
 locale: zh
+imageAlt: 软件工程学习笔记1 · 渐变封面
+image: ../../../assets/blog/04ad524c-46ba-42f6-834c-2e43e96c7f7b.webp
 ---
 
 # 软件工程概述
