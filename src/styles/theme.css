@@ -473,6 +473,9 @@ h6 {
   overflow-x: auto;
   padding-block: 0.65em;
 }
+.rk-text mtext[mathvariant='bold'] {
+  font-weight: 700;
+}
 .rk-text :where(h2, h3, h4) {
   margin: 50px 0 20px;
   font-size: 22px;

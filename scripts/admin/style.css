@@ -665,6 +665,9 @@ main.writing {
 #paper-body math[display='block'] {
   display: math;
 }
+#paper-body mtext[mathvariant='bold'] {
+  font-weight: 700;
+}
 #paper-body td,
 #paper-body th {
   padding: 8px 14px;
