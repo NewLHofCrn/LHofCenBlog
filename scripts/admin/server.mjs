@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { version, trashDirectory, entryPath, moveEntry } from './trash.mjs';
 import {
   existsSync,
   readFileSync,
@@ -17,12 +18,11 @@ import { inspect, configure, release } from './publish.mjs';
 
 const site = resolve(import.meta.dirname, '../..');
 const content = site;
+const trash = trashDirectory(site);
 let writing = false;
 const host = '127.0.0.1:4590';
 const config = 'src/config/editor.json';
-const types = ['blog', 'projects'];
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
-const version = (text) => (text === null ? '' : createHash('sha256').update(text).digest('hex'));
 function check(condition, message = '请检查填写的内容') {
   if (!condition) throw Error(message);
 }
@@ -90,8 +90,8 @@ function parse(raw) {
   check(!doc.errors.length, 'Markdown 头部格式有误');
   return { doc, body: raw.slice(match[0].length).replace(/^\r?\n/, '') };
 }
-function list(type) {
-  const dir = join(content, 'src/content', type, 'zh');
+function list(type, root = content) {
+  const dir = join(root, 'src/content', type, 'zh');
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith('.md'))
@@ -113,17 +113,17 @@ function state() {
     rev: version(raw),
     blog: list('blog'),
     projects: list('projects'),
+    trash: Object.fromEntries(
+      ['blog', 'projects'].map((type) => [
+        type,
+        list(type, trash).map(({ slug, rev, data }) => ({ type, slug, rev, title: data.title })),
+      ])
+    ),
   };
 }
 async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
-  choice(type, types);
-  check(
-    /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug) &&
-      slug.length <= 72 &&
-      !/^(?:index|page|tag|con|aux|nul|prn|com\d|lpt\d)$/.test(slug),
-    '短名需以小写字母开头，可使用数字和单个连字符，且不能使用保留名'
-  );
-  const path = 'src/content/' + type + '/zh/' + slug + '.md';
+  const path = entryPath(type, slug);
+  check(!existsSync(join(trash, path)), '回收站已有此短名，请先恢复原稿或更换短名。');
   const raw = read(join(content, path));
   check(
     !existsSync(join(content, path + 'x')) && version(raw) === rev,
@@ -258,7 +258,19 @@ createServer(async (req, res) => {
         if (req.url === '/settings')
           save(site, config, input.rev, JSON.stringify(settings(input.data), null, 2) + '\n');
         else if (req.url === '/entry') await entry(input);
-        else throw Error('未知请求');
+        else if (req.url === '/trash' || req.url === '/restore') {
+          if (req.url === '/restore') {
+            const item = list(input.type === 'blog' ? 'blog' : 'projects', trash).find(
+              (e) => e.slug === input.slug
+            );
+            if (item)
+              summarizeTags([
+                ...list(item.type).map((e) => e.data.tags || []),
+                item.data.tags || [],
+              ]);
+          }
+          moveEntry(content, trash, input, req.url === '/restore');
+        } else throw Error('未知请求');
       } finally {
         writing = false;
       }

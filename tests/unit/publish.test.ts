@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { moveEntry, trashDirectory, version } from '../../scripts/admin/trash.mjs';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -84,6 +85,25 @@ test('publishes the inspected files, retries and withdraws without exposing draf
         .split('\n')
         .sort()
     ).toEqual([cfg, asset, post].sort());
+    const trash = trashDirectory(work);
+    const saved = readFileSync(join(work, post), 'utf8');
+    const item = { type: 'blog', slug: 'public', rev: version(saved) };
+    expect(() => moveEntry(work, trash, { ...item, slug: '../private' })).toThrow();
+    expect(() => moveEntry(work, trash, { ...item, rev: 'old' })).toThrow();
+    moveEntry(work, trash, item);
+    const deletion = await inspect(work);
+    expect(deletion.deleted).toEqual([post]);
+    await release(work, deletion, true, steps);
+    expect(
+      git('--git-dir=' + remote, 'ls-tree', '-r', '--name-only', 'main')
+        .split('\n')
+        .sort()
+    ).toEqual([cfg, asset].sort());
+    moveEntry(work, trash, item, true);
+    expect(readFileSync(join(work, post), 'utf8')).toBe(saved);
+    await release(work, await inspect(work), true, steps);
+    rmSync(join(work, post));
+    await expect(inspect(work)).rejects.toThrow('人工核对');
     write(post, '---\ndraft: true\n---\nPrivate update');
     await expect(release(work, first, true, steps)).rejects.toThrow('变化');
     const next = await inspect(work);
@@ -96,4 +116,4 @@ test('publishes the inspected files, retries and withdraws without exposing draf
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 3 });
   }
-}, 60000);
+}, 120000);

@@ -173,6 +173,35 @@ function design() {
       })
   );
 }
+async function moveItem(item, restore = false) {
+  if (busy) return;
+  const { type, slug, rev } = item;
+  const name = type === 'blog' ? '文章' : '项目';
+  const label = '《' + (restore ? item.title : item.data.title) + '》';
+  const message = restore
+    ? '恢复' + name + label + '？将保留原来的草稿或发布状态。'
+    : '将' +
+      name +
+      label +
+      '移到本地回收站？\n' +
+      (dirty ? '未保存的编辑将丢失。\n' : '') +
+      '封面会保留。已上线的内容将在下次发布后下架。';
+  if (!confirm(message)) return;
+  busy = true;
+  fields.inert = true;
+  try {
+    state = await request(restore ? '/restore' : '/trash', { type, slug, rev });
+    busy = false;
+    navigate(type, null, true);
+    $('#notice').textContent = label + (restore ? ' 已恢复。' : ' 已移入本地回收站。');
+    preview('/' + type + '/', 450);
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    busy = false;
+    fields.inert = false;
+  }
+}
 function library() {
   const post = tab === 'blog',
     name = post ? '文章' : '项目',
@@ -184,7 +213,22 @@ function library() {
       '<button type="button" class="primary" id="new">＋ 新建' + name + '</button>'
     ) +
     input('filter', '搜索' + name, 100, '输入标题、短名或标签') +
-    '<div id="list"></div>';
+    '<div id="notice" role="status"></div><div id="list"></div>' +
+    '<details class="trash"><summary>回收站（' +
+    state.trash[tab].length +
+    '）</summary>' +
+    state.trash[tab]
+      .map(
+        (item) =>
+          '<div class="entry-row"><span>' +
+          esc(item.title) +
+          '<small>' +
+          esc(item.slug) +
+          '</small></span><button type="button" class="restore outline">恢复</button></div>'
+      )
+      .join('') +
+    '</details>';
+  all('.restore').forEach((el, i) => (el.onclick = () => moveItem(state.trash[tab][i], true)));
   $('#new').onclick = () =>
     navigate(tab, {
       type: tab,
@@ -215,7 +259,7 @@ function library() {
             ? { engineering: 'emerald', writing: 'magenta' }[d.category] || 'violet'
             : d.tone;
           return (
-            '<button type="button" class="item"><span class="tile ' +
+            '<div class="entry-row"><button type="button" class="item"><span class="tile ' +
             esc(tone) +
             '">' +
             esc(d.title.slice(0, 1)) +
@@ -230,11 +274,14 @@ function library() {
             (d.draft ? '' : 'ready') +
             '">' +
             (d.draft ? '草稿' : '可发布') +
-            '</span></button>'
+            '</span></button><button type="button" class="remove" aria-label="删除' +
+            esc(d.title) +
+            '">删除</button></div>'
           );
         })
         .join('') || '<p>暂无匹配内容</p>';
     all('.item').forEach((el, i) => (el.onclick = () => navigate(tab, matches[i])));
+    all('#list .remove').forEach((el, i) => (el.onclick = () => moveItem(matches[i])));
   }
   form.elements.filter.oninput = filter;
   filter();
@@ -244,7 +291,11 @@ function edit() {
     image = post ? 'image' : 'cover',
     d = current.data;
   fields.innerHTML =
-    '<button type="button" class="back">← 返回列表</button>' +
+    '<div class="entry-row edit-tools"><button type="button" class="back">← 返回列表</button>' +
+    (current.rev
+      ? '<button type="button" class="remove">删除' + (post ? '文章' : '项目') + '</button>'
+      : '') +
+    '</div>' +
     title(
       (current.rev ? '编辑' : '新建') + (post ? '文章' : '项目'),
       '保存后更新右侧预览。取消草稿标记后，下次正式构建将收录此内容。'
@@ -284,6 +335,7 @@ function edit() {
     input(image + 'Alt', '图片说明', 180, '使用图片时必填') +
     area('body', '正文 · Markdown', 15, 500000, '## 小标题\n\n从这里开始写作…');
   $('.back').onclick = () => navigate(tab);
+  if (current.rev) $('.remove').onclick = () => moveItem(current);
   assign({ ...d, tags: (d.tags || []).join('，'), body: current.body, slug: current.slug });
   form.elements.slug.readOnly = !!current.rev;
   if (current.slug.startsWith('demo-')) form.elements.draft.disabled = true;

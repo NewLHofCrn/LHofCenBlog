@@ -3,6 +3,7 @@ import { promisify, stripVTControlCharacters } from 'node:util';
 import { mkdtemp, mkdir, rm, symlink, unlink, readFile, lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import YAML from 'yaml';
+import { trashDirectory } from './trash.mjs';
 
 const run = promisify(execFile);
 const remote = 'blog-publish';
@@ -91,13 +92,25 @@ async function prepare(root, index) {
     )
   );
   const add = new Set([config]),
+    deleted = [],
     withdraw = [],
     skipped = [];
   for (const file of files) {
     const match = file.match(entries);
     if (!match) continue;
     const path = join(root, file);
-    const stat = await lstat(path).catch(() => null);
+    const stat = await lstat(path).catch((e) => {
+      if (e.code === 'ENOENT') return null;
+      throw e;
+    });
+    if (
+      !stat &&
+      tracked.includes(file) &&
+      (await lstat(join(trashDirectory(root), file)).catch(() => null))?.isFile()
+    ) {
+      deleted.push(file);
+      continue;
+    }
     if (!stat?.isFile()) throw Error('文件已删除或不是普通文件，请人工核对 ' + file);
     const raw = await readFile(path, 'utf8');
     const header = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
@@ -131,10 +144,11 @@ async function prepare(root, index) {
   }
   if (!(await lstat(join(root, config))).isFile()) throw Error('缺少站点设置');
   await staged('add', '--', ...add);
-  if (withdraw.length) await staged('update-index', '--force-remove', '--', ...withdraw);
+  if (withdraw.length || deleted.length)
+    await staged('update-index', '--force-remove', '--', ...withdraw, ...deleted);
   const paths = lines(await staged('diff', '--cached', '--name-only', '--no-renames', '-z', head));
   const tree = await staged('write-tree');
-  return { head, tree, paths, skipped, withdraw, repo: await destination(root) };
+  return { head, tree, paths, skipped, withdraw, deleted, repo: await destination(root) };
 }
 async function workspace(root, fn) {
   // Keep the Astro build on the same drive as its dependencies on Windows.

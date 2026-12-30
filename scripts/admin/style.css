@@ -315,9 +315,54 @@ iframe {
   text-align: center;
   margin-top: 16px;
 }
-.item {
-  width: 100%;
+.entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   margin-top: 12px;
+}
+.entry-row .remove {
+  color: #ac2840;
+  padding: 10px 8px;
+  white-space: nowrap;
+}
+.entry-row .remove:hover {
+  background: #ffedf1;
+}
+.entry-row.edit-tools {
+  margin: 0 0 10px;
+}
+.edit-tools .back {
+  margin: 0;
+}
+.trash {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.trash summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.trash span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.trash small {
+  display: block;
+}
+.trash button {
+  flex: none;
+}
+#notice:not(:empty) {
+  margin-top: 14px;
+  color: #106452;
+  overflow-wrap: anywhere;
+}
+.item {
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--line);
   text-align: left;
   padding: 14px 12px;

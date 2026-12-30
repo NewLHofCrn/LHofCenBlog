@@ -23,7 +23,14 @@ export function setupRelease(request, canPublish) {
     const items = document.createElement('pre');
     items.textContent =
       plan.paths
-        .map((p) => (plan.withdraw.includes(p) ? '下架并保留本地稿件  ' : '') + p)
+        .map(
+          (p) =>
+            (plan.deleted.includes(p)
+              ? '删除并保留本地备份  '
+              : plan.withdraw.includes(p)
+                ? '下架并保留本地稿件  '
+                : '') + p
+        )
         .join('\n') || '没有新的文件改动，发布时将推送当前提交。';
     const hint = document.createElement('p');
     hint.textContent =
