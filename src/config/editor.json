@@ -5,10 +5,13 @@
   "role": "软件开发者",
   "lead": "不时分享技术，学习日志，音乐，与乱七八糟的东西",
   "badge": "个人技术博客",
-  "primary": "查看精选项目",
+  "primary": "查看项目",
   "secondary": "阅读文章",
-  "links": [],
-  "color": "blue",
+  "links": [
+    "https://github.com/NewLHofCrn",
+    "https://space.bilibili.com/3546716852718047?spm_id_from=333.1007.0.0"
+  ],
+  "color": "violet",
   "mode": "system",
   "motion": true,
   "readingProgress": true,
