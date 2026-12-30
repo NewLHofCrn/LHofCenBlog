@@ -433,6 +433,7 @@ iframe {
 .chips .blue {
   background: #2667dc;
 }
+.saved-cover,
 #uploadPreview {
   max-width: 100%;
   max-height: 160px;
@@ -786,4 +787,61 @@ main.writing {
     font-size: 13px;
     padding: 9px 11px;
   }
+}
+.cover-picker {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #faf9ff;
+}
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cover-actions label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+}
+.cover-actions input {
+  width: auto;
+  margin: 0;
+}
+.cover-actions small {
+  margin-right: auto;
+}
+#gallery-toggle {
+  border: 1px solid #dcd5fa;
+  color: var(--accent);
+}
+#gallery select {
+  margin: 12px 0 8px;
+}
+#swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+  gap: 9px;
+  max-height: 184px;
+  overflow: auto;
+  padding: 5px;
+}
+#swatches button {
+  aspect-ratio: 16/10;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+#swatches button:hover,
+#swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#composition canvas {
+  display: block;
+  width: 100%;
+  margin: 12px 0 4px;
+  border-radius: 10px;
 }

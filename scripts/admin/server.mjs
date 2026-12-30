@@ -218,6 +218,8 @@ const pages = {
   '/app.js': ['app.js', 'text/javascript'],
   '/release.js': ['release.js', 'text/javascript'],
   '/writer.js': ['writer.js', 'text/javascript'],
+  '/covers.js': ['covers.js', 'text/javascript'],
+  '/gradients.js': ['gradients.js', 'text/javascript'],
 };
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

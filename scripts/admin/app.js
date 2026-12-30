@@ -1,4 +1,5 @@
 import { setupRelease } from './release.js';
+import { coverFields, mountCovers } from './covers.js';
 import { mountWriter, writerFields } from './writer.js';
 const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
@@ -7,6 +8,7 @@ const form = $('#form'),
   stage = $('#stage');
 let frame = $('iframe');
 let writer;
+let renderedCover;
 const origin = 'http://127.0.0.1:4587';
 let state,
   tab = 'profile',
@@ -331,14 +333,17 @@ function edit() {
         input('repo', '代码仓库', 500, 'https://', 'url')) +
     input('tags', '标签 · 逗号分隔', 500, 'Astro，性能') +
     checks(check('draft', '草稿'), check('featured', post ? '文章列表置顶' : '首页精选')) +
-    '<h2>封面图片</h2><small>可选，支持 JPG、PNG、WebP，最大 5 MB。</small>' +
+    '<h2>封面图片</h2>' +
     (d[image]
-      ? '<p>当前图片 ' +
-        esc(d[image].split('/').pop()) +
-        '</p>' +
+      ? (/^\.\.\/\.\.\/\.\.\/assets\/(blog|projects)\/[0-9a-f-]{36}\.webp$/.test(d[image])
+          ? '<img class="saved-cover" alt="已保存的封面" src="/media/' +
+            esc(d[image].split('/assets/')[1]) +
+            '">'
+          : '<p>当前图片 ' + esc(d[image].split('/').pop()) + '</p>') +
         checks(check('removeImage', '移除封面，恢复默认图案'))
       : '') +
-    '<label>上传图片<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><img hidden alt="新封面预览" id="uploadPreview">' +
+    coverFields +
+    '<label>上传自定义图片 · JPG、PNG、WebP，最大 5 MB<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><img hidden alt="新封面预览" id="uploadPreview">' +
     input(image + 'Alt', '图片说明', 180, '使用图片时必填') +
     '</details>';
   $('.back').onclick = () => navigate(tab);
@@ -357,6 +362,7 @@ function edit() {
     showSite: () => preview(target),
   });
   form.elements.slug.readOnly = !!current.rev;
+  renderedCover = mountCovers(form, image, changed);
   if (current.slug.startsWith('demo-')) form.elements.draft.disabled = true;
   $('#file').onchange = () => {
     const f = $('#file').files[0],
@@ -377,6 +383,7 @@ function edit() {
 function navigate(next, item = null, saved = false) {
   if (busy || (dirty && !saved && !confirm('放弃未保存的更改？'))) return;
   writer?.dispose();
+  renderedCover = null;
   writer = null;
   dirty = false;
   tab = next;
@@ -463,7 +470,7 @@ form.onsubmit = async (event) => {
         .map((s) => s.trim())
         .filter(Boolean);
       const file = $('#file').files[0];
-      const upload = file ? await base64(file) : null;
+      const upload = file ? await base64(file) : renderedCover();
       state = await request('/entry', {
         type: tab,
         slug: data.slug,
