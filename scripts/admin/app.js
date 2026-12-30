@@ -1,10 +1,12 @@
 import { setupRelease } from './release.js';
+import { mountWriter, writerFields } from './writer.js';
 const $ = (q) => document.querySelector(q);
 const all = (q) => [...document.querySelectorAll(q)];
 const form = $('#form'),
   fields = $('#fields'),
   stage = $('#stage');
 let frame = $('iframe');
+let writer;
 const origin = 'http://127.0.0.1:4587';
 let state,
   tab = 'profile',
@@ -91,6 +93,7 @@ function scale() {
   if (!factor) return;
   const height = phone ? 844 : Math.round(stage.clientHeight / factor);
   $('#screen').classList.toggle('phone', phone);
+  $('#paper').classList.toggle('phone', phone);
   $('#screen').style.width = width * factor + 'px';
   $('#screen').style.height = height * factor + 'px';
   frame.width = width;
@@ -112,7 +115,7 @@ function preview(path, delay = 0) {
     frame = next;
   }, delay);
 }
-$('#refresh').onclick = () => preview(target);
+$('#refresh').onclick = () => (writer?.live() ? writer.refresh() : preview(target));
 all('[data-width]').forEach(
   (b) =>
     (b.onclick = () => {
@@ -298,9 +301,13 @@ function edit() {
     '</div>' +
     title(
       (current.rev ? '编辑' : '新建') + (post ? '文章' : '项目'),
-      '保存后更新右侧预览。取消草稿标记后，下次正式构建将收录此内容。'
+      '正文实时预览，保存后可切换到网站查看完整页面。'
     ) +
     input('title', '标题', 100, '', 'text', true) +
+    writerFields() +
+    '<details id="metadata" ' +
+    (current.rev ? '' : 'open') +
+    '><summary>发布设置 · 摘要、标签与封面</summary>' +
     input('slug', '英文短名', 72, '例如 cache-notes', 'text', true) +
     area('description', '卡片摘要', 3, 200) +
     (post
@@ -333,10 +340,22 @@ function edit() {
       : '') +
     '<label>上传图片<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><img hidden alt="新封面预览" id="uploadPreview">' +
     input(image + 'Alt', '图片说明', 180, '使用图片时必填') +
-    area('body', '正文 · Markdown', 15, 500000, '## 小标题\n\n从这里开始写作…');
+    '</details>';
   $('.back').onclick = () => navigate(tab);
   if (current.rev) $('.remove').onclick = () => moveItem(current);
   assign({ ...d, tags: (d.tags || []).join('，'), body: current.body, slug: current.slug });
+  writer = mountWriter({
+    form,
+    request,
+    base64,
+    type: tab,
+    status,
+    lock(value) {
+      busy = value;
+      $('#save').disabled = value;
+    },
+    showSite: () => preview(target),
+  });
   form.elements.slug.readOnly = !!current.rev;
   if (current.slug.startsWith('demo-')) form.elements.draft.disabled = true;
   $('#file').onchange = () => {
@@ -357,6 +376,8 @@ function edit() {
 }
 function navigate(next, item = null, saved = false) {
   if (busy || (dirty && !saved && !confirm('放弃未保存的更改？'))) return;
+  writer?.dispose();
+  writer = null;
   dirty = false;
   tab = next;
   current = item;
@@ -368,7 +389,10 @@ function navigate(next, item = null, saved = false) {
   else library();
   fields.scrollTop = 0;
   status(saved ? '已保存到本机' : '更改仅保存在本机');
-  preview(settings ? '/' : '/' + tab + '/' + (item?.slug ? item.slug + '/' : ''), saved ? 1200 : 0);
+  target = settings ? '/' : '/' + tab + '/' + (item?.slug ? item.slug + '/' : '');
+  if (!item || saved) preview(target, saved ? 1200 : 0);
+  if (item && saved) writer.showSaved();
+  scale();
 }
 function changed() {
   dirty = true;
@@ -377,6 +401,14 @@ function changed() {
 form.oninput = (e) => {
   if (e.target.name !== 'filter') changed();
 };
+form.addEventListener(
+  'invalid',
+  (e) => {
+    const panel = e.target.closest('details');
+    if (panel) panel.open = true;
+  },
+  true
+);
 window.addEventListener('beforeunload', (event) => {
   if (dirty) {
     event.preventDefault();

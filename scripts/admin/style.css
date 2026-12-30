@@ -494,6 +494,231 @@ iframe {
     min-width: 126px;
   }
 }
+main.writing {
+  grid-template-columns: minmax(425px, 46%) minmax(0, 1fr);
+}
+.writing #fields {
+  padding: 20px clamp(18px, 2vw, 30px);
+}
+.writing .edit-tools {
+  margin-bottom: 4px;
+}
+.writing .heading + p {
+  margin-bottom: 8px;
+}
+.writing .heading + p + label {
+  margin-top: 8px;
+}
+.writing .tools {
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+}
+.writing .switch:nth-of-type(2) {
+  justify-self: end;
+}
+.writing .tools button {
+  padding: 7px 9px;
+  white-space: nowrap;
+}
+.writer-label {
+  display: flex;
+  align-items: center;
+  margin: 18px 0 7px;
+}
+.writer-label label {
+  margin: 0;
+}
+.pen-tools {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  border: 1px solid #dcdbe5;
+  border-radius: 10px 10px 0 0;
+  background: #f7f7fc;
+  padding: 7px;
+}
+.pen-tools button {
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 5px 8px;
+  min-width: 28px;
+}
+.pen-tools button:hover,
+.pen-tools button:focus-visible {
+  background: #e8e1ff;
+  color: #5123b5;
+}
+[data-tool='bold'] {
+  font-weight: 800 !important;
+}
+[data-tool='italic'] {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+[data-tool='photo'] {
+  color: var(--accent);
+}
+.writer #markdown {
+  border-radius: 0 0 10px 10px;
+  margin: 0 0 6px;
+  padding: 16px;
+  background: white;
+  min-height: 280px;
+  height: clamp(280px, 41dvh, 650px);
+  font-size: 15px;
+  line-height: 1.75;
+  tab-size: 2;
+}
+.writer #markdown.dropping {
+  border-color: var(--accent);
+  background: #f4f0ff;
+}
+.writer #inline-image[hidden] {
+  display: none;
+}
+#metadata {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+#metadata summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#paper {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  max-width: 100%;
+  margin: auto;
+  padding: clamp(20px, 3vw, 54px);
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px #27104709;
+  color: #272539;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+#paper.phone {
+  max-width: 390px;
+  padding: 24px;
+}
+#paper-title,
+#paper-status,
+#paper-body {
+  max-width: 720px;
+  margin-inline: auto;
+}
+#paper-status:not(:empty) {
+  background: #fff5da;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+#paper-title {
+  font-size: clamp(23px, 2.4vw, 36px);
+  line-height: 1.32;
+  margin-bottom: 24px;
+}
+#paper-body {
+  font-size: 17px;
+  line-height: 1.8;
+}
+#paper-body p {
+  font-size: inherit;
+  color: inherit;
+  margin: 0 0 1.1em;
+}
+#paper-body h2 {
+  border: 0;
+  font-size: 22px;
+  padding: 0;
+  margin: 1.6em 0 0.6em;
+}
+#paper-body h3 {
+  font-size: 19px;
+}
+#paper-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 18px auto;
+  border-radius: 9px;
+}
+#paper-body figure {
+  margin: 20px auto;
+  overflow: auto;
+}
+#paper-body figure img {
+  max-width: none;
+  margin: 0 auto;
+}
+#paper-body table,
+#paper-body math[display='block'] {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+  padding-block: 10px;
+}
+#paper-body math[display='block'] {
+  display: math;
+}
+#paper-body td,
+#paper-body th {
+  padding: 8px 14px;
+  border: 1px solid #dddde9;
+  text-align: left;
+}
+#paper-body th,
+#paper-body :not(pre) > code {
+  background: #f4f3fa;
+}
+#paper-body a {
+  color: var(--accent);
+  padding: 0;
+  text-decoration: underline;
+  cursor: default;
+}
+#paper-body pre {
+  white-space: pre;
+  overflow: auto;
+  color: #f5f3ff;
+  background: #181729;
+  padding: 18px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+#paper-body blockquote {
+  margin: 18px 0;
+  color: #575274;
+  border-left: 3px solid var(--accent);
+  padding-left: 16px;
+}
+@media (max-width: 1100px) {
+  .writing .tools button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .writing .tools .switch:nth-of-type(2) svg {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .writing .preview {
+    height: 80dvh;
+  }
+  .writing .tools {
+    gap: 3px;
+  }
+  .writing .tools button {
+    padding: 6px 5px;
+  }
+  .pen-tools button {
+    min-height: 34px;
+  }
+}
 .publish-tools {
   display: flex;
   align-items: center;

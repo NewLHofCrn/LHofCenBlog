@@ -64,7 +64,11 @@
       </section>
       <section class="preview" aria-label="网站预览">
         <div class="tools">
-          <strong><i></i>网站预览</strong>
+          <strong id="site-label"><i></i>网站预览</strong>
+          <div class="switch" id="view-mode" hidden>
+            <button type="button" id="body-mode">正文预览</button>
+            <button type="button" id="site-mode">网站预览</button>
+          </div>
           <div class="switch">
             <button data-width="1280" aria-label="桌面预览">
               <svg viewBox="0 0 24 24">
@@ -84,6 +88,11 @@
         </div>
         <div id="stage">
           <div id="screen"><iframe title="本地博客"></iframe></div>
+          <div id="paper" hidden>
+            <div id="paper-status" role="status"></div>
+            <h1 id="paper-title"></h1>
+            <article id="paper-body"></article>
+          </div>
         </div>
         <div class="note">本机预览包含草稿 · 保存只更新本地文件</div>
       </section>

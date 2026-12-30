@@ -33,6 +33,7 @@ test('publishes the inspected files, retries and withdraws without exposing draf
   const post = 'src/content/blog/zh/public.md',
     draft = 'src/content/blog/zh/private.md',
     cfg = 'src/config/editor.json';
+  const inline = 'src/assets/blog/10000000-0000-0000-0000-000000000001.webp';
   const asset = 'src/assets/blog/00000000-0000-0000-0000-000000000000.webp';
   const steps = {
     build: async () => {},
@@ -50,13 +51,21 @@ test('publishes the inspected files, retries and withdraws without exposing draf
     git('add', cfg);
     git('commit', '-m', 'Initial');
     await configure(work, 'owner/blog');
-    write(post, '---\ndraft: false\nimage: ../../../' + asset.slice(4) + '\n---\nPublic');
+    write(
+      post,
+      '---\ndraft: false\nimage: ../../../' +
+        asset.slice(4) +
+        '\n---\nPublic\n\n![Example](../../../' +
+        inline.slice(4) +
+        ')'
+    );
+    write(inline, 'Inline');
     write(asset, 'Image');
     write(draft, '---\ndraft: true\n---\nPrivate');
     write('.env', 'private');
     write('secret.txt', 'private');
     const plan = await inspect(work);
-    expect(plan.paths.sort()).toEqual([post, asset].sort());
+    expect(plan.paths.sort()).toEqual([post, asset, inline].sort());
     await release(work, plan, false, steps);
     expect(git('rev-parse', 'HEAD')).toBe(plan.head);
     await expect(
@@ -84,7 +93,7 @@ test('publishes the inspected files, retries and withdraws without exposing draf
       git('--git-dir=' + remote, 'ls-tree', '-r', '--name-only', 'main')
         .split('\n')
         .sort()
-    ).toEqual([cfg, asset, post].sort());
+    ).toEqual([cfg, asset, inline, post].sort());
     const trash = trashDirectory(work);
     const saved = readFileSync(join(work, post), 'utf8');
     const item = { type: 'blog', slug: 'public', rev: version(saved) };
@@ -98,7 +107,7 @@ test('publishes the inspected files, retries and withdraws without exposing draf
       git('--git-dir=' + remote, 'ls-tree', '-r', '--name-only', 'main')
         .split('\n')
         .sort()
-    ).toEqual([cfg, asset].sort());
+    ).toEqual([cfg, asset, inline].sort());
     moveEntry(work, trash, item, true);
     expect(readFileSync(join(work, post), 'utf8')).toBe(saved);
     await release(work, await inspect(work), true, steps);

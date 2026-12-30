@@ -24,9 +24,9 @@ const blogFields = optional.blogFields;
 
 // Blog collection with Content Layer API
 const blog = defineCollection({
-  // deferRender (Astro 7.1): render Markdown/MDX on demand instead of during
-  // content sync — keeps memory flat as the blog grows.
-  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog', deferRender: true }),
+  // Newly saved Markdown must be available before the dev server refreshes
+  // its deferred module map. Keep deferred rendering for production builds.
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog', deferRender: import.meta.env.PROD }),
   schema: (context) =>
     z.object({
       title: z.string().max(100),

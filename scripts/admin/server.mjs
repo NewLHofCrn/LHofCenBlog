@@ -15,6 +15,7 @@ import sharp from 'sharp';
 import YAML from 'yaml';
 import { summarizeTags } from '../../src/lib/tags.ts';
 import { inspect, configure, release } from './publish.mjs';
+import { mediaPath, renderBody, bodyAssets } from './markdown.mjs';
 
 const site = resolve(import.meta.dirname, '../..');
 const content = site;
@@ -171,6 +172,8 @@ async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
     typeof body === 'string' && body.trim() && body.length <= 500000,
     '请输入正文，最多 50 万字'
   );
+  for (const path of bodyAssets(body))
+    check(existsSync(join(site, path)), '正文图片不存在，请重新上传。');
   const image = post ? 'image' : 'cover',
     alt = image + 'Alt';
   if (removeImage) {
@@ -178,23 +181,7 @@ async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
     doc.delete(alt);
   }
   if (upload || doc.has(image)) fields[alt] = str(d[alt], 180, true);
-  if (upload) {
-    const src = Buffer.from(upload, 'base64');
-    check(src.length <= 5 * 1024 * 1024, '图片不能超过 5 MB');
-    const pipeline = sharp(src, { limitInputPixels: 30000000 });
-    check(
-      ['jpeg', 'webp', 'png'].includes((await pipeline.metadata()).format),
-      '支持 JPG、PNG 和 WebP'
-    );
-    const bytes = await pipeline
-      .rotate()
-      .resize({ width: 2000, withoutEnlargement: true })
-      .webp({ quality: 86 })
-      .toBuffer();
-    const file = 'assets/' + type + '/' + randomUUID() + '.webp';
-    replace(join(content, 'src', file), bytes);
-    fields[image] = '../../../' + file;
-  }
+  if (upload) fields[image] = await savePicture(type, upload);
   for (const [key, v] of Object.entries(fields)) {
     if (v === undefined) doc.delete(key);
     else doc.set(key, v);
@@ -206,11 +193,31 @@ async function entry({ type, slug, rev, data: d, body, upload, removeImage }) {
     '---\n' + doc.toString({ lineWidth: 0 }) + '---\n\n' + body.trimEnd() + '\n'
   );
 }
+async function savePicture(type, upload) {
+  choice(type, ['blog', 'projects']);
+  check(typeof upload === 'string' && upload.length > 0, '请选择图片');
+  const src = Buffer.from(upload, 'base64');
+  check(src.length <= 5 * 1024 * 1024, '图片不能超过 5 MB');
+  const pipeline = sharp(src, { limitInputPixels: 30000000 });
+  check(
+    ['jpeg', 'webp', 'png'].includes((await pipeline.metadata()).format),
+    '支持 JPG、PNG 和 WebP'
+  );
+  const bytes = await pipeline
+    .rotate()
+    .resize({ width: 2000, withoutEnlargement: true })
+    .webp({ quality: 86 })
+    .toBuffer();
+  const file = 'assets/' + type + '/' + randomUUID() + '.webp';
+  replace(join(content, 'src', file), bytes);
+  return '../../../' + file;
+}
 const pages = {
   '/': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
   '/release.js': ['release.js', 'text/javascript'],
+  '/writer.js': ['writer.js', 'text/javascript'],
 };
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -225,6 +232,11 @@ createServer(async (req, res) => {
       req.headers.host === host && (!req.headers.origin || req.headers.origin === 'http://' + host),
       '仅允许本机后台访问'
     );
+    const media = req.url.match(mediaPath);
+    if (req.method === 'GET' && media) {
+      res.setHeader('Content-Type', 'image/webp');
+      return res.end(readFileSync(join(site, 'src/assets', media[1])));
+    }
     if (req.method === 'GET' && Object.hasOwn(pages, req.url)) {
       const [file, mime] = pages[req.url];
       res.setHeader('Content-Type', mime + '; charset=utf-8');
@@ -244,9 +256,12 @@ createServer(async (req, res) => {
         chunks.push(chunk);
       }
       const input = JSON.parse(Buffer.concat(chunks).toString());
+      if (req.url === '/preview') return res.end(JSON.stringify(await renderBody(input.body)));
       check(!writing, '正在保存或发布，请稍候。');
       writing = true;
       try {
+        if (req.url === '/picture')
+          return res.end(JSON.stringify({ path: await savePicture(input.type, input.upload) }));
         if (req.url === '/plan' || req.url === '/destination') {
           if (req.url === '/destination') await configure(site, input.repo);
           return res.end(JSON.stringify(await inspect(site)));

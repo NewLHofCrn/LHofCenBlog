@@ -460,6 +460,19 @@ h6 {
   font-size: 19px;
   line-height: 1.4;
 }
+.rk-text .writing-diagram {
+  margin: 1.6em 0;
+  overflow: auto;
+}
+.rk-text .writing-diagram img {
+  margin: 0 auto;
+  max-width: none;
+  border-radius: 12px;
+}
+.rk-text math[display='block'] {
+  overflow-x: auto;
+  padding-block: 0.65em;
+}
 .rk-text :where(h2, h3, h4) {
   margin: 50px 0 20px;
   font-size: 22px;

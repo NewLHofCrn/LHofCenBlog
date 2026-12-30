@@ -3,6 +3,7 @@ import { promisify, stripVTControlCharacters } from 'node:util';
 import { mkdtemp, mkdir, rm, symlink, unlink, readFile, lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import YAML from 'yaml';
+import { bodyAssets } from './markdown.mjs';
 import { trashDirectory } from './trash.mjs';
 
 const run = promisify(execFile);
@@ -128,6 +129,11 @@ async function prepare(root, index) {
     if (match[2].startsWith('demo-') || data.draft !== false)
       throw Error('示例不可发布，正式内容需明确设置 draft 为 false。' + file);
     add.add(file);
+    for (const asset of bodyAssets(raw.slice(header[0].length))) {
+      if (!(await lstat(join(root, asset)).catch(() => null))?.isFile())
+        throw Error('正文图片缺失 ' + file + ' ' + asset);
+      add.add(asset);
+    }
     const image = match[1] === 'blog' ? data.image : data.cover;
     if (image) {
       const asset = 'src/' + String(image).replace(/^\.\.\/\.\.\/\.\.\//, '');

@@ -1,5 +1,7 @@
 import { defineConfig, envField, fontProviders, memoryCache } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
+import { writing } from './integrations/writing.mjs';
 import sitemap from '@astrojs/sitemap';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
@@ -187,6 +189,8 @@ export default defineConfig({
   },
 
   markdown: {
+    processor: unified(writing),
+    syntaxHighlight: { type: 'shiki', excludeLangs: ['math'] },
     shikiConfig: {
       // github-dark-default: same GitHub look as github-dark, but its comment colour
       // passes WCAG AA (github-dark's #6a737d comments are 3.0:1).
