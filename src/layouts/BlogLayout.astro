@@ -11,7 +11,6 @@ import Spotlight from '@/components/fx/Spotlight.astro';
 import ProjectCover from '@/components/fx/ProjectCover.astro';
 import PostToc from '@/components/fx/PostToc.astro';
 import ReadingProgress from '@/components/site/ReadingProgress.astro';
-import Motion from '@/components/fx/Motion.astro';
 import Comments from '@/components/site/Comments.astro';
 import { aurora } from '@/config/aurora.config.mjs';
 import { getPostTagUrl } from '@/lib/blog';
@@ -116,7 +115,7 @@ const postSchema = createBlogPostSchema({
 
   <LightField />
   <Spotlight />
-  {aurora.motion && <Motion />}
+  {/* Keep the title and body readable immediately, including below the fold. */}
 
   {aurora.readingProgress && <ReadingProgress />}
 
@@ -154,7 +153,7 @@ const postSchema = createBlogPostSchema({
       light (after deployvelocity.com's "dim" sections), so the light glows
       through it softly and never shines straight behind the text. */}
   <div class="rk-read rk-read--hero">
-  <div class="entry-media mx-auto max-w-6xl px-6" data-post-intro>
+  <div class="entry-media mx-auto max-w-6xl px-6" data-no-reveal>
     <ProjectCover tone={toneFor(category)} cover={image} coverAlt={imageAlt} label={cover ?? t(`blogPage.categories.${category}`)} icon={iconFor(category, icon)} sizes="(max-width: 1200px) 100vw, 1152px" grid class="post-cover" />
   </div>
 
@@ -225,6 +224,11 @@ const postSchema = createBlogPostSchema({
 </BaseLayout>
 
 <style>
+  /* The shared hero animation CSS can also load through the blog list. */
+  :global(.rk-hero--entry.rk-hero--overlap .rk-hero__inner > *) {
+    animation: none;
+  }
+
   :global(html.dark:has(.fx-light)) .rk-read {
     position: relative;
     background-color: var(--background);
