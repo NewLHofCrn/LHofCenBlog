@@ -44,15 +44,15 @@ $$
 \begin{cases}
 \text{问题定义} \\[6pt]
 \text{可行性分析} \\[6pt]
-\textbf{需求分析⭐⭐}
+\textbf{需求分析⭐⭐⭐}
 \end{cases}
 \\[16pt]
 \text{软件开发时期}
 \begin{cases}
-\text{总体设计}\\[6pt]
+\text{总体设计⭐}\\[6pt]
 \text{详细设计}\\[6pt]
-\text{编码和单元测试}\\[6pt]
-\text{综合测试}
+\text{编码和单元测试⭐}\\[6pt]
+\text{综合测试⭐}
 \end{cases}
 \\[16pt]
 \text{软件维护}
@@ -66,6 +66,27 @@ $$
 <br>
 
 # 软件过程模型
+
+$$
+\text{软件过程模型}
+\begin{cases}
+\text{结构化模型}
+\begin{cases}
+\text{瀑布模型} \\[6pt]
+\text{快速原型模型} \\[6pt]
+\text{增量模型} \\[6pt]
+\text{敏捷开发} \\[6pt]
+\text{螺旋模型} 
+\end{cases}
+\\[16pt]
+\text{面向对象模型}
+\begin{cases}
+\text{喷泉模型}\\[6pt]
+\text{基于构件模型}
+\end{cases}
+\end{cases}
+$$
+
 - ## 瀑布模型
   最早的软件过程模型，十分线性，每个阶段必须在下一个阶段开始前完成，进度像瀑布一样向下流动。
 
